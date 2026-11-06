@@ -208,7 +208,6 @@ export default function Prezzure() {
                 }}
                 placeholder="Name your buddy"
                 maxLength={24}
-                autoFocus
               />
               <label className="input-label" htmlFor="your-name">
                 What should I call you? <span style={{color: '#837991'}}>(optional)</span>
