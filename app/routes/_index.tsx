@@ -1,564 +1,361 @@
-import {Await, useLoaderData, Link} from 'react-router';
-import type {Route} from './+types/_index';
-import {Suspense} from 'react';
-import type {CSSProperties} from 'react';
-import {Image} from '@shopify/hydrogen';
-import type {
-  FeaturedCollectionFragment,
-  RecommendedProductsQuery,
-} from 'storefrontapi.generated';
-import {ProductItem} from '~/components/ProductItem';
-import {MockShopNotice} from '~/components/MockShopNotice';
-import {Reveal} from '~/components/Reveal';
+import type {LinksFunction, MetaFunction} from 'react-router';
+import buildingDreamsStyles from '../styles/building-dreams.css?url';
 
-const HERO_IMAGE_BASE =
-  'https://cdn.shopify.com/s/files/1/1002/6896/6179/files/hero-centerpiece-front-2560x1440.jpg?v=1792867452';
-const HERO_SRCSET = `${HERO_IMAGE_BASE}&width=720 720w, ${HERO_IMAGE_BASE}&width=1080 1080w, ${HERO_IMAGE_BASE}&width=1440 1440w, ${HERO_IMAGE_BASE}&width=1920 1920w, ${HERO_IMAGE_BASE}&width=2560 2560w`;
-const HERO_SIZES = '(min-width: 1200px) 1440px, 100vw';
-const ENERGY_FRONT_BASE =
-  'https://cdn.shopify.com/s/files/1/1002/6896/6179/files/energy-temple-black-front-1920x1280.jpg?v=1792950396';
-const ENERGY_REAR_BASE =
-  'https://cdn.shopify.com/s/files/1/1002/6896/6179/files/energy-temple-blackgold-rear-1920x1280.jpg?v=1792950396';
-
-function energySrcSet(base: string) {
-  return `${base}&width=640 640w, ${base}&width=960 960w, ${base}&width=1200 1200w, ${base}&width=1920 1920w`;
-}
-
-export const meta: Route.MetaFunction = () => {
-  return [{title: 'We Rise Above | No Final Form'}, {name: 'description', content: 'Streetwear armor for the ones still rising. Faith. Discipline. Hard work. No final form.'}];
-};
-
-export async function loader(args: Route.LoaderArgs) {
-  // Start fetching non-critical data without blocking time to first byte
-  const deferredData = loadDeferredData(args);
-
-  // Await the critical data required to render initial state of the page
-  const criticalData = await loadCriticalData(args);
-
-  return {...deferredData, ...criticalData};
-}
-
-/**
- * Load data necessary for rendering content above the fold. This is the critical data
- * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
- */
-async function loadCriticalData({context}: Route.LoaderArgs) {
-  const [{collections}] = await Promise.all([
-    context.storefront.query(FEATURED_COLLECTION_QUERY),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
-
-  return {
-    isShopLinked: Boolean(context.env.PUBLIC_STORE_DOMAIN),
-    featuredCollection:
-      collections.nodes.find(
-        (collection: FeaturedCollectionFragment) =>
-          collection.handle === 'hoodies',
-      ) ?? collections.nodes[0],
-    collections: collections.nodes,
-  };
-}
-
-/**
- * Load data for rendering content below the fold. This data is deferred and will be
- * fetched after the initial page load. If it's unavailable, the page should still 200.
- * Make sure to not throw any errors here, as it will cause the page to 500.
- */
-function loadDeferredData({context}: Route.LoaderArgs) {
-  const recommendedProducts = context.storefront
-    .query(RECOMMENDED_PRODUCTS_QUERY)
-    .catch((error: Error) => {
-      // Log query errors, but don't throw them so the page can still render
-      console.error(error);
-      return null;
-    });
-
-  return {
-    recommendedProducts,
-  };
-}
-
-export default function Homepage() {
-  const data = useLoaderData<typeof loader>();
-  return (
-    <div className="home">
-      {data.isShopLinked ? null : <MockShopNotice />}
-      <section className="wra-hero">
-        <div className="wra-embers" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-        <img
-          className="wra-hero-emblem"
-          src="https://cdn.shopify.com/s/files/1/1002/6896/6179/files/Luminous_Gold_P_Emblem.png?v=1792758842&width=300"
-          srcSet="https://cdn.shopify.com/s/files/1/1002/6896/6179/files/Luminous_Gold_P_Emblem.png?v=1792758842&width=150 150w, https://cdn.shopify.com/s/files/1/1002/6896/6179/files/Luminous_Gold_P_Emblem.png?v=1792758842&width=300 300w, https://cdn.shopify.com/s/files/1/1002/6896/6179/files/Luminous_Gold_P_Emblem.png?v=1792758842&width=450 450w"
-          sizes="150px"
-          alt="We Rise Above emblem"
-          width="150"
-          height="150"
-        />
-        <p className="wra-hero-eyebrow">We Rise Above — Season 00</p>
-        <h1 className="wra-hero-title">
-          Built by
-          <br />
-          <span className="wra-hero-gold">the <span className="wra-hero-gold">pressure.</span></span>
-        </h1>
-        <p className="wra-hero-copy">
-          Heavyweight streetwear forged under pressure. Cut heavy, printed
-          with intent, made for the late nights and the days that carry
-          weight. No final form. Still rising.
-        </p>
-        <div className="wra-hero-ctas">
-          <Link className="wra-hero-cta" to="/collections/all">
-            Shop everything
-          </Link>
-          <Link
-            className="wra-hero-cta wra-hero-cta-ghost"
-            to="/collections/hoodies"
-          >
-            Shop hoodies
-          </Link>
-        </div>
-        <figure className="wra-hero-centerpiece">
-          <img
-            src={`${HERO_IMAGE_BASE}&width=1440`}
-            srcSet={HERO_SRCSET}
-            sizes={HERO_SIZES}
-            alt="ALLWAYZ between the angel and the demon under the eclipse — Never Settle hoodie, We Rise Above Season 00"
-            width="2560"
-            height="1440"
-            fetchPriority="high"
-            decoding="async"
-          />
-        </figure>
-      </section>
-      <PressStrip />
-      <section className="wra-section"><p className="eyebrow">First things first</p><h2>Wear the rise.</h2><p className="collection-intro">Pieces with presence. Built for the days that test you and the nights that define you.</p><FeaturedCollection collection={data.featuredCollection} /></section>
-      <CategoryTiles collections={data.collections} />
-      <RecommendedProducts products={data.recommendedProducts} />
-      <section className="wra-duality" aria-label="Angel and demon duality"><Link to="/collections/all"><span>Chapter I · The light</span><strong>Angel energy.</strong><p>Move with faith. Protect your peace. Keep your purpose in sight.</p></Link><Link to="/collections/all"><span>Chapter II · The fire</span><strong>Demon mode.</strong><p>Face the pressure. Own your shadow. Turn every limit into fuel.</p></Link></section>
-      <section className="wra-creed"><p className="eyebrow">The code we live by</p><h2>The creed.</h2><div className="wra-creed-words">{["FAITH","DISCIPLINE","HARD WORK","NEVER SETTLE","KEEP RISING","STAY TRUE"].map((word) => <span key={word}>{word}</span>)}</div><p className="wra-creed-tagline">NO FINAL FORM.</p></section>
-      <TrustStrip />
-    </div>
-  );
-}
-
-function PressStrip() {
-  const itemStyle: CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.25rem',
-    minWidth: '200px',
-    flex: '1 1 200px',
-  };
-  const labelStyle: CSSProperties = {
-    fontWeight: 700,
-    letterSpacing: '0.04em',
-    textTransform: 'uppercase',
-    fontSize: '0.85rem',
-  };
-  const subStyle: CSSProperties = {opacity: 0.75, fontSize: '0.9rem'};
-  const linkStyle: CSSProperties = {
-    color: '#d4af37',
-    fontWeight: 700,
-    textDecoration: 'none',
-  };
-  return (
-    <section
-      aria-label="As seen and heard"
-      style={{
-        background: '#0b0b14',
-        color: '#f5f0e6',
-        borderTop: '1px solid rgba(212,175,55,0.35)',
-        borderBottom: '1px solid rgba(212,175,55,0.35)',
-        padding: '1.75rem 1.25rem',
-        textAlign: 'center',
-      }}
-    >
-      <p
-        style={{
-          color: '#d4af37',
-          letterSpacing: '0.22em',
-          textTransform: 'uppercase',
-          fontSize: '0.75rem',
-          margin: '0 0 1.1rem',
-        }}
-      >
-        The artist behind the armor
-      </p>
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '1.25rem 2.5rem',
-          justifyContent: 'center',
-          maxWidth: '1000px',
-          margin: '0 auto',
-        }}
-      >
-        <div style={itemStyle}>
-          <span style={labelStyle}>\uD83D\uDCFA Heard on TAXI TV</span>
-          <span style={subStyle}>
-            &ldquo;Make It Through (Clean)&rdquo; aired Nov 2, 2026
-          </span>
-        </div>
-        <div style={itemStyle}>
-          <span style={labelStyle}>\u2B50 Next Music Star &mdash; Round 2</span>
-          <span style={subStyle}>
-            Advanced out of Round 1 &mdash; top 5 move on.{' '}
-            <a
-              style={linkStyle}
-              href="https://thenextmusicstar.com/2026/allwayz"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Vote for ALLWAYZ &rarr;
-            </a>
-          </span>
-        </div>
-        <div style={itemStyle}>
-          <span style={labelStyle}>\uD83C\uDFA7 Streaming everywhere</span>
-          <span style={subStyle}>
-            Spotify &middot; Apple Music &middot;{' '}
-            <a
-              style={linkStyle}
-              href="https://play.anghami.com/album/1090332643"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Anghami
-            </a>
-          </span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function FeaturedCollection({
-  collection,
-}: {
-  collection: FeaturedCollectionFragment;
-}) {
-  if (!collection) return null;
-  const image = collection?.image;
-  return (
-    <section
-      className={`wra-feature${image ? " has-image" : " no-image"}`}
-      aria-label={`Featured: ${collection.title}`}
-    >
-      {image && (
-        <div className="wra-feature-media">
-          <Image
-            data={image}
-            sizes="(min-width: 768px) 50vw, 100vw"
-            alt={image.altText || collection.title}
-          />
-        </div>
-      )}
-      <div className="wra-feature-body">
-        <p className="wra-hero-eyebrow">The heavyweight lineup</p>
-        <h2 className="wra-feature-title">{collection.title}</h2>
-        <p className="wra-feature-copy">
-          Cut heavy, printed with intent. The hoodies carry the weight so you
-          don&apos;t have to.
-        </p>
-        <Link
-          className="wra-hero-cta"
-          to={`/collections/${collection.handle}`}
-        >
-          Shop {collection.title.toLowerCase()}
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-const TILE_ORDER = [
-  'hoodies',
-  'tees',
-  'crewnecks',
-  'headwear',
-  'joggers',
-  'bags',
+export const links: LinksFunction = () => [
+  {rel: 'stylesheet', href: buildingDreamsStyles},
 ];
 
-function CategoryTiles({
-  collections,
-}: {
-  collections: FeaturedCollectionFragment[];
-}) {
-  const tiles = TILE_ORDER.map((handle) =>
-    collections.find((collection) => collection?.handle === handle),
-  ).filter(
-    (collection): collection is FeaturedCollectionFragment =>
-      Boolean(collection),
-  );
-  if (!tiles.length) return null;
-  return (
-    <section className="wra-tiles" aria-labelledby="wra-tiles-heading">
-      <h2 id="wra-tiles-heading">Shop the lineup</h2>
-      <div className="wra-tiles-grid">
-        {tiles.map((collection) => (
-          <Link
-            key={collection.id}
-            className="wra-tile"
-            to={`/collections/${collection.handle}`}
-          >
-            {collection.image ? (
-              <Image
-                data={collection.image}
-                sizes="(min-width: 768px) 33vw, 50vw"
-                alt={collection.image.altText || collection.title}
-              />
-            ) : (
-              <span className="wra-tile-fallback" aria-hidden="true">
-                {collection.title}
-              </span>
-            )}
-            <span className="wra-tile-label">{collection.title} →</span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
+export const meta: MetaFunction = () => [
+  {title: 'Building Dreams | Structure, Dignity, Opportunity'},
+  {
+    name: 'description',
+    content:
+      'Building Dreams is a developing community program bringing essential support together with guidance, connection, and room to imagine a different future.',
+  },
+];
 
-function CreedBand() {
-  return (
-    <section className="wra-creed">
-      <p className="wra-creed-line">
-        The avalanche is <span className="wra-hero-gold">PREZZURE</span>.
-        <br />
-        The mountain is <span className="wra-hero-gold">RIZE</span>.
-      </p>
-      <p className="wra-creed-sub">Pressure builds. We rise. No final form.</p>
-      <Link className="wra-creed-link" to="/pages/about">
-        Read the creed →
-      </Link>
-    </section>
-  );
-}
+const pillars = [
+  {
+    number: '01',
+    title: 'Restore',
+    tag: 'Start with dignity',
+    body: 'Access to hygiene, showers, laundry, and clean clothing helps people feel comfortable, cared for, and ready for what comes next.',
+  },
+  {
+    number: '02',
+    title: 'Fuel',
+    tag: "Meet today's needs",
+    body: 'Healthy meals, hydration, and thoughtful food partnerships create a steadier foundation for the next step.',
+  },
+  {
+    number: '03',
+    title: 'Build',
+    tag: 'Turn possibility into a plan',
+    body: 'Participants can explore goals, life skills, financial basics, employment preparation, mentorship, and practical next steps.',
+  },
+  {
+    number: '04',
+    title: 'Connect',
+    tag: 'Make the circle wider',
+    body: 'Local rescue missions, healthcare teams, educators, employers, community groups, and businesses can help open real doors.',
+  },
+  {
+    number: '05',
+    title: 'Grow',
+    tag: 'Recognize every step',
+    body: 'Progress is personal. We make room for milestones, renewed confidence, community participation, and a path that can keep evolving.',
+  },
+];
 
-function RecommendedProducts({
-  products,
-}: {
-  products: Promise<RecommendedProductsQuery | null>;
-}) {
-  return (
-    <section
-      className="recommended-products"
-      aria-labelledby="recommended-products"
-    >
-      <h2 id="recommended-products">Built under pressure</h2>
-      <Suspense fallback={<div>Loading...</div>}>
-        <Await resolve={products}>
-          {(response) => (
-            <div className="recommended-products-grid">
-              {response
-                ? response.products.nodes.map((product) => (
-                    <ProductItem key={product.id} product={product} />
-                  ))
-                : null}
-            </div>
-          )}
-        </Await>
-      </Suspense>
-      <p className="wra-trust-mini">
-        Printed to order ◆ Ships from the USA ◆ Secure Shopify checkout ◆
-        RISE10 — 10% off your first order
-      </p>
-      <br />
-    </section>
-  );
-}
+const journey = [
+  ['Be welcomed', 'Start with respect, without having to prove anything.'],
+  ['Find a possibility', 'Explore strengths, interests, and what a better future could look like.'],
+  ['Choose a next step', 'Turn one idea into a practical, manageable action.'],
+  ['Build with support', 'Connect with people and resources that can help keep momentum.'],
+  ['Recognize progress', 'Celebrate milestones and adjust the plan as life changes.'],
+];
 
-function EnergySection() {
+export default function Index() {
   return (
-    <section className="wra-energy" aria-labelledby="wra-energy-heading">
-      <p className="wra-hero-eyebrow">The energy</p>
-      <h2 id="wra-energy-heading" className="wra-energy-title">
-        Built like <span className="wra-hero-gold">machines.</span>
-        <br />
-        Worn like armor.
-      </h2>
-      <div className="wra-energy-grid">
-        <figure className="wra-energy-card wra-energy-card-lead">
-          <img
-            src={`${ENERGY_FRONT_BASE}&width=1200`}
-            srcSet={energySrcSet(ENERGY_FRONT_BASE)}
-            sizes="(min-width: 768px) 58vw, 100vw"
-            alt="Matte black supercar with ember underglow in a black stone celestial temple"
-            width="1920"
-            height="1280"
-            loading="lazy"
-            decoding="async"
-          />
-          <figcaption>Forged in the temple ◆ Season 00</figcaption>
-        </figure>
-        <figure className="wra-energy-card">
-          <img
-            src={`${ENERGY_REAR_BASE}&width=1200`}
-            srcSet={energySrcSet(ENERGY_REAR_BASE)}
-            sizes="(min-width: 768px) 42vw, 100vw"
-            alt="Black and gold supercar, rear three-quarter, under ember light in a black stone celestial temple"
-            width="1920"
-            height="1280"
-            loading="lazy"
-            decoding="async"
-          />
-          <figcaption>Black and gold ◆ No final form</figcaption>
-        </figure>
-      </div>
-      <p className="wra-energy-bridge">
-        Pressure builds the machines. Pressure builds the armor. One temple,
-        one creed.
-      </p>
-      <div className="wra-energy-ctas">
-        <Link className="wra-hero-cta" to="/collections/all">
-          Shop the collection
-        </Link>
-        <a
-          className="wra-hero-cta wra-hero-cta-ghost"
-          href="#wra-signup-heading"
-        >
-          Join the rise
+    <main className="bd-site">
+      <header className="bd-header">
+        <a className="bd-brand" href="/" aria-label="Building Dreams home">
+          <span className="bd-brand-mark" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span>
+            <strong>BUILDING DREAMS</strong>
+            <small>STRUCTURE · DIGNITY · OPPORTUNITY</small>
+          </span>
         </a>
-      </div>
-    </section>
-  );
-}
+        <nav className="bd-nav" aria-label="Main navigation">
+          <a href="#why">Why we exist</a>
+          <a href="#program">The program</a>
+          <a href="#pilot">The pilot</a>
+          <a className="bd-nav-cta" href="/prezzure">
+            Meet PREZZURE <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
+      </header>
 
-function PromoBar() {
-  return (
-    <div className="wra-promo">
-      <p>
-        <strong>RISE10</strong> — 10% off your first order
-      </p>
-    </div>
-  );
-}
+      <section className="bd-hero" aria-labelledby="bd-hero-title">
+        <div className="bd-hero-copy">
+          <p className="bd-eyebrow">
+            <span className="bd-eyebrow-line" /> A community program built on possibility
+          </p>
+          <h1 id="bd-hero-title">
+            People deserve more than <em>survival.</em>
+          </h1>
+          <p className="bd-hero-lede">
+            Building Dreams helps people meet essential needs, rediscover what is possible, and take practical steps toward a future they choose.
+          </p>
+          <div className="bd-hero-actions">
+            <a className="bd-button bd-button-dark" href="#program">
+              Explore the program <span aria-hidden="true">↓</span>
+            </a>
+            <a className="bd-text-link" href="/prezzure">
+              See the PREZZURE companion <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <p className="bd-hero-note">A meal matters today. So does having something to look forward to tomorrow.</p>
+        </div>
 
-function KineticBand() {
-  const line = 'Pressure builds ◆ We rise ◆ No final form ◆ ';
-  return (
-    <div className="wra-kinetic" aria-hidden="true">
-      <div className="wra-kinetic-track">
-        <span>{line.repeat(3)}</span>
-        <span>{line.repeat(3)}</span>
-      </div>
-    </div>
-  );
-}
-
-function TrustStrip() {
-  const items = [
-    'Printed to order',
-    'Ships from the USA',
-    'Secure Shopify checkout',
-    'RISE10 — 10% off your first order',
-  ];
-  const payments = [
-    'Visa',
-    'Mastercard',
-    'Amex',
-    'Discover',
-    'Apple Pay',
-    'Shop Pay',
-  ];
-  return (
-    <section className="wra-trust" aria-label="Why shop with us">
-      <ul className="wra-trust-list">
-        {items.map((item) => (
-          <li key={item}>
-            <span className="wra-trust-mark" aria-hidden="true">
-              ◆
+        <div
+          className="bd-hero-art"
+          aria-label="The Building Dreams approach: start with care, create room for possibility, build toward a chosen future"
+        >
+          <div className="bd-orbit bd-orbit-one" />
+          <div className="bd-orbit bd-orbit-two" />
+          <div className="bd-art-stamp">
+            THE WORK
+            <br />
+            STARTS HERE
+          </div>
+          <div className="bd-art-center">
+            <span className="bd-sun-symbol" aria-hidden="true">
+              ✳
             </span>
-            {item}
-          </li>
-        ))}
-      </ul>
-      <ul className="wra-pay" aria-label="Accepted payment methods">
-        {payments.map((name) => (
-          <li key={name} className="wra-pay-chip">
-            {name}
-          </li>
-        ))}
-      </ul>
-    </section>
+            <p>
+              NEVER STOP
+              <br />
+              <strong>DREAMING.</strong>
+            </p>
+            <span className="bd-center-rule" />
+            <small>
+              When you stop dreaming,
+              <br />
+              you stop living.
+            </small>
+          </div>
+          <div className="bd-float-card bd-float-top">
+            <span>01</span>
+            <strong>Care first</strong>
+            <small>Meet today&apos;s needs</small>
+          </div>
+          <div className="bd-float-card bd-float-bottom">
+            <span>02</span>
+            <strong>Possibility next</strong>
+            <small>Build the next step</small>
+          </div>
+          <span className="bd-art-coordinate bd-coord-a">34° / PEOPLE</span>
+          <span className="bd-art-coordinate bd-coord-b">FUTURE, IN PROGRESS</span>
+        </div>
+      </section>
+
+      <section
+        className="bd-crest-band"
+        aria-label="The Building Dreams crest: a golden city rising over the sun, above the words Building Dreams"
+      >
+        <img
+          className="bd-crest"
+          src="/building-dreams-crest.png"
+          alt="Building Dreams — Golden City Crest"
+          width={900}
+          height={670}
+          loading="lazy"
+        />
+      </section>
+
+      <section className="bd-tiers" aria-labelledby="bd-tiers-title">
+        <div className="bd-section-label">TWO DOORS · ONE MISSION</div>
+        <h2 id="bd-tiers-title">
+          Open to anyone. <em>Here for the hardest moments.</em>
+        </h2>
+        <p className="bd-tiers-lede">
+          Anything can be overwhelming if you don&apos;t know it. Building Dreams turns unknown systems into known steps — at two depths, for two kinds of need.
+        </p>
+        <div className="bd-tier-grid">
+          <article className="bd-tier-card">
+            <span className="bd-tier-kicker">First door — open to anyone</span>
+            <h3>The front door is for everybody</h3>
+            <p>
+              Resources, guidance, and the PREZZURE companion are open to anyone, from home, on your own device. No sign-in, no gate, nothing to prove. You do not have to hit bottom to deserve a clearer next step.
+            </p>
+            <a className="bd-text-link" href="/prezzure">
+              Meet the companion <span aria-hidden="true">↗</span>
+            </a>
+          </article>
+          <article className="bd-tier-card">
+            <span className="bd-tier-kicker">Second door — the center</span>
+            <h3>For the ones who hit the bottom</h3>
+            <p>
+              The physical center is the intensive, in-person layer: essentials, human support, and structure for people in the hardest season — where care is hands-on and nobody has to face it alone.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section className="bd-statement" id="why">
+        <div className="bd-section-label">
+          <span>01</span> WHY BUILDING DREAMS
+        </div>
+        <div className="bd-statement-grid">
+          <h2>
+            A hand up can meet a need. <em>A vision can change what feels possible.</em>
+          </h2>
+          <div className="bd-statement-copy">
+            <p>
+              People in hard seasons deserve more than being moved from one emergency to the next. They deserve care without judgment, choices without pressure, and support that helps them imagine a future beyond the circumstances they are facing today.
+            </p>
+            <p>
+              Building Dreams is designed around that bigger picture. Essentials matter. So do identity, purpose, community, and the chance to build something new.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="bd-program" id="program">
+        <div className="bd-program-heading">
+          <div>
+            <div className="bd-section-label">
+              <span>02</span> THE FIVE PILLARS
+            </div>
+            <h2>
+              Meet people where they are.
+              <br />
+              <em>Help make room for what&apos;s next.</em>
+            </h2>
+          </div>
+          <p>
+            The program brings practical support and future-focused guidance together. People can move at their own pace and choose the steps that make sense for them.
+          </p>
+        </div>
+        <div className="bd-pillar-grid">
+          {pillars.map((pillar) => (
+            <article className="bd-pillar-card" key={pillar.number}>
+              <div className="bd-card-top">
+                <span>{pillar.number}</span>
+                <span className="bd-card-spark" aria-hidden="true">
+                  ✳
+                </span>
+              </div>
+              <p className="bd-card-tag">{pillar.tag}</p>
+              <h3>{pillar.title}</h3>
+              <p className="bd-card-body">{pillar.body}</p>
+              <span className="bd-card-bottom-line" />
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="bd-journey">
+        <div className="bd-journey-intro">
+          <div className="bd-section-label">
+            <span>03</span> A HUMAN-SIZED PATH
+          </div>
+          <h2>
+            One next step.
+            <br />
+            <em>Then another.</em>
+          </h2>
+          <p>
+            There is no single blueprint for a life. The program is built to help each person define what progress means to them, then find support to move toward it.
+          </p>
+        </div>
+        <div className="bd-journey-list">
+          {journey.map(([title, description], index) => (
+            <div className="bd-journey-item" key={title}>
+              <span className="bd-journey-number">0{index + 1}</span>
+              <div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </div>
+              <span className="bd-journey-arrow" aria-hidden="true">
+                ↗
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="bd-promise">
+        <div className="bd-promise-symbol" aria-hidden="true">
+          ✳
+        </div>
+        <div className="bd-promise-copy">
+          <p className="bd-eyebrow bd-eyebrow-light">Our non-negotiable</p>
+          <h2>
+            Care is never something you have to <em>earn.</em>
+          </h2>
+          <p>
+            Food, hygiene, and basic support must never depend on using technology, sharing personal data, following a particular belief, or proving that you have a dream. Participation is a choice. Every person&apos;s dignity comes first.
+          </p>
+        </div>
+        <div className="bd-promise-side">
+          <span>PEOPLE FIRST.</span>
+          <span>TECHNOLOGY OPTIONAL.</span>
+          <span>PROGRESS PERSONAL.</span>
+        </div>
+      </section>
+
+      <section className="bd-pilot" id="pilot">
+        <div className="bd-section-label">
+          <span>04</span> START SMALL · LEARN HONESTLY
+        </div>
+        <div className="bd-pilot-grid">
+          <div>
+            <h2>
+              A stronger future is built <em>together.</em>
+            </h2>
+            <p>
+              The next step is to listen locally, form trusted partnerships, shape a manageable pilot, and learn from the people the program is meant to serve. The plan should grow from real community needs, not assumptions.
+            </p>
+            <a className="bd-button bd-button-light" href="/prezzure">
+              Explore the PREZZURE companion <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div className="bd-pilot-steps">
+            <div>
+              <span>PHASE 01</span>
+              <strong>Listen &amp; connect</strong>
+              <p>Learn from community members and potential partner organizations.</p>
+            </div>
+            <div>
+              <span>PHASE 02</span>
+              <strong>Run a focused pilot</strong>
+              <p>Start at a scale that can be supported with care and consistency.</p>
+            </div>
+            <div>
+              <span>PHASE 03</span>
+              <strong>Measure what matters</strong>
+              <p>Track meaningful outcomes, participant experience, and lessons learned.</p>
+            </div>
+            <div>
+              <span>PHASE 04</span>
+              <strong>Improve &amp; grow</strong>
+              <p>Strengthen the model before expanding to new people or places.</p>
+            </div>
+          </div>
+        </div>
+        <div className="bd-status-note">
+          <span className="bd-status-dot" /> Program concept and pilot planning in development
+        </div>
+      </section>
+
+      <footer className="bd-footer">
+        <a className="bd-brand bd-brand-footer" href="/" aria-label="Building Dreams home">
+          <span className="bd-brand-mark" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span>
+            <strong>BUILDING DREAMS</strong>
+            <small>STRUCTURE · DIGNITY · OPPORTUNITY</small>
+          </span>
+        </a>
+        <p>Never stop dreaming. Build the next step with care.</p>
+        <a className="bd-footer-link" href="/prezzure">
+          Meet PREZZURE AI ↗
+        </a>
+        <small className="bd-legal-note">
+          Building Dreams is presented here as a developing program concept. Legal status, funding, and partnerships are not represented as established.
+        </small>
+      </footer>
+    </main>
   );
 }
-
-function GhostBand() {
-  return (
-    <div className="wra-ghost" aria-hidden="true">
-      <span>No final form</span>
-    </div>
-  );
-}
-
-const FEATURED_COLLECTION_QUERY = `#graphql
-  fragment FeaturedCollection on Collection {
-    id
-    title
-    image {
-      id
-      url
-      altText
-      width
-      height
-    }
-    handle
-  }
-  query FeaturedCollection($country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-    collections(first: 12, sortKey: UPDATED_AT) {
-      nodes {
-        ...FeaturedCollection
-      }
-    }
-  }
-` as const;
-
-const RECOMMENDED_PRODUCTS_QUERY = `#graphql
-  fragment RecommendedProduct on Product {
-    id
-    title
-    handle
-    priceRange {
-      minVariantPrice {
-        amount
-        currencyCode
-      }
-    }
-    featuredImage {
-      id
-      url
-      altText
-      width
-      height
-    }
-    images(first: 12) {
-      nodes {
-        id
-        altText
-        url
-        width
-        height
-      }
-    }
-  }
-  query RecommendedProducts ($country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-    products(first: 4, sortKey: UPDATED_AT, reverse: true) {
-      nodes {
-        ...RecommendedProduct
-      }
-    }
-  }
-` as const;
