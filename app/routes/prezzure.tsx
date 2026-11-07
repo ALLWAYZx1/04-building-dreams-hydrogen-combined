@@ -14,7 +14,52 @@ export const meta: MetaFunction = () => [
     content:
       'Meet PREZZURE, the companion technology of Building Dreams. This is an early preview: chat is not live yet, and nothing you enter here is saved or sent anywhere.',
   },
+  {property: 'og:type', content: 'website'},
+  {property: 'og:site_name', content: 'Building Dreams'},
+  {property: 'og:title', content: 'PREZZURE AI — Every big idea starts small.'},
+  {
+    property: 'og:description',
+    content: 'Meet PREZZURE, the companion technology of Building Dreams — a preview of the front door that turns unknown systems into known steps.',
+  },
+  {property: 'og:url', content: 'https://buildingdreams.life/prezzure'},
+  {property: 'og:image', content: 'https://buildingdreams.life/building-dreams-crest.png'},
+  {name: 'twitter:card', content: 'summary_large_image'},
+  {name: 'twitter:title', content: 'PREZZURE AI — Every big idea starts small.'},
+  {
+    name: 'twitter:description',
+    content: 'Meet PREZZURE, the companion technology of Building Dreams — a preview of the front door that turns unknown systems into known steps.',
+  },
+  {name: 'twitter:image', content: 'https://buildingdreams.life/building-dreams-crest.png'},
 ];
+const BD_URL = 'https://buildingdreams.life/';
+const BD_TEXT = 'Building Dreams — People deserve more than survival.';
+const BD_X = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(BD_TEXT) + '&url=' + encodeURIComponent(BD_URL);
+const BD_FB = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(BD_URL);
+const BD_WA = 'https://wa.me/?text=' + encodeURIComponent(BD_TEXT + ' ' + BD_URL);
+const BD_TG = 'https://t.me/share/url?url=' + encodeURIComponent(BD_URL) + '&text=' + encodeURIComponent(BD_TEXT);
+const BD_SUPPORT = 'mailto:Buildingdreams@weriseabove.life?subject=' + encodeURIComponent('Support Building Dreams');
+
+function ShareRow({className}: {className?: string}) {
+  const copyLink = () => {
+    if (typeof navigator !== 'undefined') {
+      if (navigator.share) {
+        void navigator.share({title: 'Building Dreams', text: BD_TEXT, url: BD_URL}).catch(() => undefined);
+        return;
+      }
+      if (navigator.clipboard) void navigator.clipboard.writeText(BD_URL).catch(() => undefined);
+    }
+  };
+  return (
+    <div className={'pz-share-row' + (className ? ' ' + className : '')} role="group" aria-label="Share Building Dreams">
+      <span className="pz-share-label">Share</span>
+      <a href={BD_X} target="_blank" rel="noreferrer">X</a>
+      <a href={BD_FB} target="_blank" rel="noreferrer">Facebook</a>
+      <a href={BD_WA} target="_blank" rel="noreferrer">WhatsApp</a>
+      <a href={BD_TG} target="_blank" rel="noreferrer">Telegram</a>
+      <button type="button" onClick={copyLink}>Copy link</button>
+    </div>
+  );
+}
 
 type Stage = 'meet' | 'name' | 'style' | 'ready';
 type Palette = {name: string; color: string; glow: string};
@@ -385,6 +430,7 @@ export default function Prezzure() {
         <strong>Need a person, not a program?</strong> If you are in crisis or thinking about harming yourself, call or text <strong>988</strong> (Suicide &amp; Crisis Lifeline, US) any time, day or night — or call <strong>911</strong> in an emergency. Building Dreams&apos; support never requires using this companion, and a human route to local help arrives with the public resource directory.
       </div>
 
+      <ShareRow />
       <div className="footer-note">A little companion. A world of possibilities. · Prototype preview</div>
     </main>
   );

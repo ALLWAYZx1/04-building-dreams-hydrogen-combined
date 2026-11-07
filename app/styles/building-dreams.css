@@ -194,3 +194,16 @@ button, input { font: inherit; }
 .bd-crest-band { background:radial-gradient(ellipse 62% 78% at 50% 46%, rgba(233,183,76,.16), transparent 68%), #122a20; display:grid; place-items:center; padding:84px 24px 88px; }
 .bd-crest { width:min(640px, 90vw); height:auto; filter:drop-shadow(0 22px 48px rgba(0,0,0,.5)); }
 @media (max-width: 640px) { .bd-crest-band { padding:56px 18px 60px; } }
+
+/* --- Share + support kit (2026-11-06) --- */
+.bd-share-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.bd-share-label { font-family:'DM Mono', monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--bd-muted, #6b776d); margin-right:2px; }
+.bd-share-row a, .bd-share-row button { font:inherit; font-size:11px; font-weight:700; color:inherit; background:transparent; border:1px solid var(--bd-line); border-radius:999px; padding:7px 13px; text-decoration:none; cursor:pointer; }
+.bd-share-row a:hover, .bd-share-row button:hover { color:#758b48; border-color:#758b48; }
+.bd-button-support { background:transparent; border:1px solid currentColor; }
+.bd-footer-side { display:grid; gap:12px; justify-items:end; }
+.bd-share-footer { margin-top:0; justify-content:flex-end; }
+.bd-footer-links { display:flex; flex-wrap:wrap; gap:6px 16px; justify-content:flex-end; }
+.bd-footer-links a { font-size:11px; font-weight:700; text-decoration:none; }
+.bd-footer-links a:hover { color:#758b48; }
+@media (max-width: 760px) { .bd-footer-side { justify-items:start; } .bd-footer-links { justify-content:flex-start; } .bd-share-footer { justify-content:flex-start; } }

@@ -12,7 +12,54 @@ export const meta: MetaFunction = () => [
     content:
       'Building Dreams is a developing community program bringing essential support together with guidance, connection, and room to imagine a different future.',
   },
+  {property: 'og:type', content: 'website'},
+  {property: 'og:site_name', content: 'Building Dreams'},
+  {property: 'og:title', content: 'Building Dreams — People deserve more than survival.'},
+  {
+    property: 'og:description',
+    content:
+      'Building Dreams helps people meet essential needs, rediscover what is possible, and take practical steps toward a future they choose.',
+  },
+  {property: 'og:url', content: 'https://buildingdreams.life/'},
+  {property: 'og:image', content: 'https://buildingdreams.life/building-dreams-crest.png'},
+  {name: 'twitter:card', content: 'summary_large_image'},
+  {name: 'twitter:title', content: 'Building Dreams — People deserve more than survival.'},
+  {
+    name: 'twitter:description',
+    content:
+      'Building Dreams helps people meet essential needs, rediscover what is possible, and take practical steps toward a future they choose.',
+  },
+  {name: 'twitter:image', content: 'https://buildingdreams.life/building-dreams-crest.png'},
 ];
+const BD_URL = 'https://buildingdreams.life/';
+const BD_TEXT = 'Building Dreams — People deserve more than survival.';
+const BD_X = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(BD_TEXT) + '&url=' + encodeURIComponent(BD_URL);
+const BD_FB = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(BD_URL);
+const BD_WA = 'https://wa.me/?text=' + encodeURIComponent(BD_TEXT + ' ' + BD_URL);
+const BD_TG = 'https://t.me/share/url?url=' + encodeURIComponent(BD_URL) + '&text=' + encodeURIComponent(BD_TEXT);
+const BD_SUPPORT = 'mailto:Buildingdreams@weriseabove.life?subject=' + encodeURIComponent('Support Building Dreams');
+
+function ShareRow({className}: {className?: string}) {
+  const copyLink = () => {
+    if (typeof navigator !== 'undefined') {
+      if (navigator.share) {
+        void navigator.share({title: 'Building Dreams', text: BD_TEXT, url: BD_URL}).catch(() => undefined);
+        return;
+      }
+      if (navigator.clipboard) void navigator.clipboard.writeText(BD_URL).catch(() => undefined);
+    }
+  };
+  return (
+    <div className={'bd-share-row' + (className ? ' ' + className : '')} role="group" aria-label="Share Building Dreams">
+      <span className="bd-share-label">Share</span>
+      <a href={BD_X} target="_blank" rel="noreferrer">X</a>
+      <a href={BD_FB} target="_blank" rel="noreferrer">Facebook</a>
+      <a href={BD_WA} target="_blank" rel="noreferrer">WhatsApp</a>
+      <a href={BD_TG} target="_blank" rel="noreferrer">Telegram</a>
+      <button type="button" onClick={copyLink}>Copy link</button>
+    </div>
+  );
+}
 
 const pillars = [
   {
@@ -96,10 +143,14 @@ export default function Index() {
             <a className="bd-button bd-button-dark" href="#program">
               Explore the program <span aria-hidden="true">↓</span>
             </a>
+            <a className="bd-button bd-button-support" href={BD_SUPPORT}>
+              Support the build
+            </a>
             <a className="bd-text-link" href="/prezzure">
               See the PREZZURE companion <span aria-hidden="true">↗</span>
             </a>
           </div>
+          <ShareRow />
           <p className="bd-hero-note">A meal matters today. So does having something to look forward to tomorrow.</p>
         </div>
 
@@ -349,9 +400,18 @@ export default function Index() {
           </span>
         </a>
         <p>Never stop dreaming. Build the next step with care.</p>
-        <a className="bd-footer-link" href="/prezzure">
-          Meet PREZZURE AI ↗
-        </a>
+        <div className="bd-footer-side">
+          <ShareRow className="bd-share-footer" />
+          <nav className="bd-footer-links" aria-label="Contact and social">
+            <a href="mailto:Buildingdreams@weriseabove.life">Buildingdreams@weriseabove.life</a>
+            <a href="https://x.com/ALLWAYZintheMIX" target="_blank" rel="noreferrer">X — @ALLWAYZintheMIX</a>
+            <a href="https://www.instagram.com/allwayzinthemixx" target="_blank" rel="noreferrer">Instagram — @allwayzinthemixx</a>
+            <a href={BD_SUPPORT}>Support the build</a>
+          </nav>
+          <a className="bd-footer-link" href="/prezzure">
+            Meet PREZZURE AI ↗
+          </a>
+        </div>
         <small className="bd-legal-note">
           Building Dreams is presented here as a developing program concept. Legal status, funding, and partnerships are not represented as established.
         </small>
