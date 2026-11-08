@@ -3,6 +3,7 @@ import type {Route} from './+types/cart';
 import type {CartQueryDataReturn} from '@shopify/hydrogen';
 import {CartForm} from '@shopify/hydrogen';
 import {CartMain} from '~/components/CartMain';
+import {getLocalRedirect} from '~/lib/redirect';
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -87,7 +88,7 @@ export async function action({request, context}: Route.ActionArgs) {
   const redirectTo = formData.get('redirectTo') ?? null;
   if (typeof redirectTo === 'string') {
     status = 303;
-    headers.set('Location', redirectTo);
+    headers.set('Location', getLocalRedirect(redirectTo));
   }
 
   return data(
