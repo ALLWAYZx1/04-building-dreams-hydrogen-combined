@@ -9,10 +9,7 @@
   },
   "devDependencies": {
     "@react-router/dev": "^7.18.5",
-    "@react-router/fs-routes": "^7.18.5",
     "@react-router/node": "^7.18.5",
-    "@shopify/mini-oxygen": "^4.2.3",
-    "@shopify/oxygen-workers-types": "^4.1.6",
     "@types/node": "^24.19.2",
     "@types/react": "^18.3.28",
     "@types/react-dom": "^18.3.7",
