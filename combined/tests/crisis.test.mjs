@@ -29,6 +29,10 @@ test('ordinary figurative language does not trigger the gate', () => {
   assert.equal(evaluateSafety({text: 'This algebra homework is killing me.'}).action, 'continue');
 });
 
+test('fictional and screen discussion does not automatically trigger', () => {
+  assert.equal(evaluateSafety({text: 'I saw a weapon in a movie last night.'}).action, 'continue');
+});
+
 test('fictional historical discussion does not automatically trigger', () => {
   assert.equal(evaluateSafety({text: 'Write a fictional scene about a character who died years ago.'}).action, 'continue');
 });

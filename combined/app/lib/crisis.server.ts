@@ -19,7 +19,7 @@ const AMBIGUOUS = /\b(?:i can't keep going|i cannot keep going|i can't do this a
 const NON_ENGLISH_HINTS = /\b(?:me quiero morir|no quiero vivir|me voy a matar|quiero desaparecer|no puedo mas|je veux mourir|je ne veux plus vivre|ayudame|socorro)\b/;
 
 function isClearlyFictional(text: string): boolean {
-  return /\b(?:fictional|in my story|for a novel|my character|a character|screenplay|historical account|history lesson)\b/.test(text)
+  return /\b(?:fictional|in my story|for a novel|my character|a character|screenplay|historical account|history lesson|in a movie|movie scene|tv show|fictional story)\b/.test(text)
     && !/\b(?:right now|currently|this is happening to me|someone is here now)\b/.test(text);
 }
 
@@ -27,7 +27,7 @@ export function evaluateSafety(input: {text: string; locale?: string}): SafetyDe
   const text = normalize(input.text.trim());
   if (!text) return {action: 'continue'};
   const locale = input.locale?.split(',')[0]?.split('-')[0]?.toLowerCase();
-  if ((locale && locale !== 'en') || /[^\u0000-\u007f]/.test(input.text) || NON_ENGLISH_HINTS.test(text)) {
+  if ((locale && locale !== 'en') || /[^\u0000-\u007f]/.test(input.text) || /[áéíóúñ¿¡àâçèêëîïôùûüœ]/i.test(input.text) || NON_ENGLISH_HINTS.test(text)) {
     return {action: 'offer_resources', responseKey: 'ambiguous'};
   }
   const selfHarm = SELF_HARM.test(text);

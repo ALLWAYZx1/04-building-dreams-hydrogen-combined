@@ -11,7 +11,7 @@ Both original projects, main branches, and the existing root application are pre
 ## Routes
 - `/`, `/prezzure`: Hydrogen public homepage and companion preview.
 - `/original`, `/original/prezzure`: original Next.js views adapted to React Router.
-- `/prezzure/chat`, `/api/chat`: original chat interface/request validation with MOCK replies only.
+- `/prezzure/chat`, `/api/chat`: session-only companion interface with guarded OpenAI responses when configured and mock fallback when the key is absent.
 
 OpenAI chat completions are used only when the optional server-side `OPENAI_API_KEY` is present. If it is absent, the route retains the mock reply behavior. Provider errors and timeouts also fall back to mock replies. The A4 crisis layer short-circuits before any provider call. This preview is NOT approved for participant-facing use; independent privacy review, multilingual coverage, resource verification, accessibility checks, offline testing, and ALLWAYZ approval remain release gates. Do not enter sensitive information. Essential support never requires using AI.
 
