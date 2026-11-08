@@ -79,11 +79,13 @@ function Chat() {
         throw new Error("The companion didn't return a reply. Please try again.");
       }
       const reply = data.reply;
-      if (data.mock) setMockMode(true);
-      setMessages((prev) => [
-        ...prev,
-        { id: nextId++, role: "assistant", content: reply, mock: !!data.mock },
-      ]);
+      setMockMode(!!data.mock);
+      const assistantMsg: Message = { id: nextId++, role: "assistant", content: reply, mock: !!data.mock };
+      if (res.headers.get("x-prezzure-safety") === "stop") {
+        setMessages([assistantMsg]);
+      } else {
+        setMessages((prev) => [...prev, assistantMsg]);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
