@@ -22,6 +22,7 @@ Do not enter sensitive information. Essential support never requires using AI.
 ## Verification
 Node 24: `npm ci`, `npm run typecheck`, `npm run build`, `npm test`.
 Tests exercise the actual production Node adapter and built SSR bundle over localhost HTTP.
+Unused Oxygen emulation/file-route tooling is omitted from this Node-only app; npm audit reports zero known vulnerabilities for its locked dependency tree.
 
 ## Release and rollback
 Do not move buildingdreams.life until the NEW project's preview has been verified and a separate
