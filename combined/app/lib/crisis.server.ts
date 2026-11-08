@@ -28,7 +28,7 @@ export function evaluateSafety(input: {text: string; locale?: string}): SafetyDe
   const text = normalize(input.text.trim());
   if (!text) return {action: 'continue'};
   const locale = input.locale?.split(',')[0]?.split('-')[0]?.toLowerCase();
-  if ((locale && locale !== 'en') || /[^\u0000-\u007f]/.test(input.text) || /[áéíóúñ¿¡àâçèêëîïôùûüœ]/i.test(input.text) || NON_ENGLISH_HINTS.test(text)) {
+  if ((locale && locale !== 'en') || NON_LATIN_SCRIPT.test(input.text) || /[áéíóúñ¿¡àâçèêëîïôùûüœ]/i.test(input.text) || NON_ENGLISH_HINTS.test(text)) {
     return {action: 'offer_resources', responseKey: 'ambiguous'};
   }
   const selfHarm = SELF_HARM.test(text);
