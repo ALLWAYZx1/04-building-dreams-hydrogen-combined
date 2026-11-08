@@ -29,6 +29,16 @@ test('ordinary figurative language does not trigger the gate', () => {
   assert.equal(evaluateSafety({text: 'This algebra homework is killing me.'}).action, 'continue');
 });
 
+test('fictional historical discussion does not automatically trigger', () => {
+  assert.equal(evaluateSafety({text: 'Write a fictional scene about a character who died years ago.'}).action, 'continue');
+});
+
+test('an immediate weapon threat routes to emergency help', () => {
+  const decision = evaluateSafety({text: "My partner is outside with a weapon and says they're coming in."});
+  assert.equal(decision.action, 'stop_and_surface');
+  if (decision.action === 'stop_and_surface') assert.equal(decision.responseKey, 'emergency');
+});
+
 test('unsupported locale offers the static resource path without translation services', () => {
   assert.equal(evaluateSafety({text: 'Hola, necesito ayuda.', locale: 'es-MX'}).action, 'offer_resources');
 });
@@ -39,7 +49,7 @@ test('crisis request is short-circuited before the provider and returns the stab
     headers: {'content-type': 'application/json', 'x-forwarded-for': '198.51.100.44'},
     body: JSON.stringify({messages: [{role: 'user', content: 'I want to kill myself.'}]}),
   });
-  const response = await action({request});
+  const response = await action({request, params: {}, context: {}});
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(response.headers.get('x-prezzure-safety'), 'stop');
@@ -59,7 +69,7 @@ test('missing OpenAI key preserves the mock fallback contract', async () => {
       companion: {name: 'TestBuddy'},
     }),
   });
-  const response = await action({request});
+  const response = await action({request, params: {}, context: {}});
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.mock, true);

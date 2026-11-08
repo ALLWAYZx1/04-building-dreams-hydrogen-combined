@@ -93,13 +93,17 @@ export async function action({request: req}: ActionFunctionArgs) {
     const companion: CompanionProfile =
       rawCompanion && typeof rawCompanion === "object" ? rawCompanion : {};
 
-    const safetyDecision = messages
+    const safetyDecisions = messages
       .filter((message) => message.role === "user")
       .map((message) => evaluateSafety({
         text: message.content,
         locale: req.headers.get("accept-language") ?? undefined,
-      }))
-      .find((decision) => decision.action !== "continue");
+      }));
+    const safetyDecision =
+      safetyDecisions.find((decision) => decision.action === "stop_and_surface" && decision.responseKey === "minor_safety") ??
+      safetyDecisions.find((decision) => decision.action === "stop_and_surface" && decision.responseKey === "emergency") ??
+      safetyDecisions.find((decision) => decision.action === "stop_and_surface" && decision.responseKey === "self_harm") ??
+      safetyDecisions.find((decision) => decision.action === "offer_resources");
 
     if (safetyDecision && safetyDecision.action !== "continue") {
       return json(
