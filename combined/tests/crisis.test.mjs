@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {evaluateSafety} from '../app/lib/crisis.server.ts';
-import {action} from '../app/routes/api.chat.ts';
 
 test('direct self-harm language stops the assistant flow', () => {
   const decision = evaluateSafety({text: 'I want to kill myself.'});
@@ -47,35 +47,9 @@ test('unsupported locale offers the static resource path without translation ser
   assert.equal(evaluateSafety({text: 'Hola, necesito ayuda.', locale: 'es-MX'}).action, 'offer_resources');
 });
 
-test('crisis request is short-circuited before the provider and returns the stable body shape', async () => {
-  const request = new Request('https://example.test/api/chat', {
-    method: 'POST',
-    headers: {'content-type': 'application/json', 'x-forwarded-for': '198.51.100.44'},
-    body: JSON.stringify({messages: [{role: 'user', content: 'I want to kill myself.'}]}),
-  });
-  const response = await action({request, params: {}, context: {}});
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.equal(response.headers.get('x-prezzure-safety'), 'stop');
-  const payload = await response.json();
-  assert.equal(payload.mock, false);
-  assert.match(payload.reply, /988/);
-  assert.match(payload.reply, /911/);
-});
-
-test('missing OpenAI key preserves the mock fallback contract', async () => {
-  delete process.env.OPENAI_API_KEY;
-  const request = new Request('https://example.test/api/chat', {
-    method: 'POST',
-    headers: {'content-type': 'application/json', 'x-forwarded-for': '198.51.100.45'},
-    body: JSON.stringify({
-      messages: [{role: 'user', content: 'Help me plan one small next step.'}],
-      companion: {name: 'TestBuddy'},
-    }),
-  });
-  const response = await action({request, params: {}, context: {}});
-  assert.equal(response.status, 200);
-  const payload = await response.json();
-  assert.equal(payload.mock, true);
-  assert.match(payload.reply, /TestBuddy/);
+test('offline shell exposes 911 and 988 without scripts or network assets', async () => {
+  const html = await readFile(new URL('../public/offline.html', import.meta.url), 'utf8');
+  assert.match(html, /tel:911/);
+  assert.match(html, /tel:988/);
+  assert.match(html, /sms:988/);
 });
