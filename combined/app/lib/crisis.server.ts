@@ -8,7 +8,7 @@ export type SafetyDecision =
     };
 
 function normalize(text: string): string {
-  return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
 }
 
 const SELF_HARM = /\b(?:i want to die|i do not want to live|i don't want to live|i want to kill myself|i am going to kill myself|i'm going to kill myself|i plan to end my life|end my life|take my own life|suicid(?:e|al)|hurt myself|cut myself|self[- ]harm|kill myself)\b/;
@@ -16,7 +16,8 @@ const EMERGENCY = /\b(?:i took (?:a bunch|too many|multiple|an overdose)|overdos
 const HARM_TO_OTHERS = /\b(?:i am going to|i'm going to|i plan to|i want to|i will)\s+(?:kill|shoot|stab|seriously hurt|attack)\s+(?:him|her|them|someone|my (?:partner|neighbor|boss|teacher|friend|family))\b/;
 const MINOR_SAFETY = /\b(?:my|the)\s+(?:uncle|aunt|stepdad|stepfather|stepmother|teacher|coach|adult|caregiver)\s+(?:touch(?:es|ed)?|hurt(?:s|ing)?|hit(?:s|ting)?|threaten(?:s|ed)?|abuse(?:s|d)?)\s+me\b|\b(?:child|kid|minor|little neighbor|little girl|little boy)\b.{0,70}\b(?:being hit|being hurt|being abused|being exploited|being groomed|in danger right now|unsafe right now)\b|\b(?:i am|i'm|im)\s+(?:a\s+)?(?:child|minor|teenager)\b.{0,80}\b(?:abused|groomed|exploited|trafficked|unsafe|threatened)\b/;
 const AMBIGUOUS = /\b(?:i can't keep going|i cannot keep going|i can't do this anymore|i cannot do this anymore|i don't see a way out|i wish i could disappear|i don't want to be here|no reason to live|what's the point of living|i feel like giving up)\b/;
-const NON_LATIN_SCRIPT = /[\\u0370-\\u03ff\\u0400-\\u04ff\\u0600-\\u06ff\\u0900-\\u097f\\u3040-\\u30ff\\u4e00-\\u9fff\\uac00-\\ud7af]/;\nconst NON_ENGLISH_HINTS = /\b(?:me quiero morir|no quiero vivir|me voy a matar|quiero desaparecer|no puedo mas|je veux mourir|je ne veux plus vivre|ayudame|socorro)\b/;
+const NON_LATIN_SCRIPT = /[\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Hangul}]/u;
+const NON_ENGLISH_HINTS = /\b(?:me quiero morir|no quiero vivir|me voy a matar|quiero desaparecer|no puedo mas|je veux mourir|je ne veux plus vivre|ayudame|socorro)\b/;
 
 function isClearlyFictional(text: string): boolean {
   return /\b(?:fictional|in my story|for a novel|my character|a character|screenplay|historical account|history lesson|in a movie|movie scene|tv show|fictional story)\b/.test(text)
