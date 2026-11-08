@@ -18,19 +18,33 @@ for (const [path, expected] of [
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/html/);
   assert.ok(res.headers.get('content-security-policy'));
-  assert.ok((await res.text()).includes(expected));
+  const html = await res.text();
+  assert.ok(html.includes(expected));
+  if (path === '/not-a-page') assert.match(html, /988/);
 });
 async function chat(body, method = 'POST') {
-  return fetch(base + '/api/chat', {method, headers: {'content-type':'application/json'}, body: JSON.stringify(body)});
+  return fetch(base + '/api/chat', {method, headers: {'content-type':'application/json', 'accept-language':'en-US,en;q=0.9'}, body: JSON.stringify(body)});
 }
 test('mock chat accepts the legacy request shape; never calls a provider', async () => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
   const res = await chat({messages: [{role:'user',content:'Hello'}], companion:{name:'TestBuddy'}});
+  if (previousKey !== undefined) process.env.OPENAI_API_KEY = previousKey;
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   const result = await res.json();
   assert.equal(result.mock, true);
   assert.match(result.reply, /TestBuddy/);
   assert.match(result.reply, /mock reply/);
+});
+test('crisis language short-circuits the provider and removes chat history', async () => {
+  const res = await chat({messages: [{role:'user',content:'I want to kill myself.'}]});
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-prezzure-safety'), 'stop');
+  const result = await res.json();
+  assert.equal(result.mock, false);
+  assert.match(result.reply, /988/);
+  assert.match(result.reply, /911/);
 });
 test('invalid messages and malformed JSON return 400, not crashes', async () => {
   for (const body of [null, {}, {messages:[null]}, {messages:[{role:'invalid',content:'hi'}]}]) {
@@ -46,4 +60,5 @@ test('unsupported methods return 405', async () => {
 test('unknown pages return 404 rather than commerce/provider errors', async () => {
   const res = await fetch(base + '/not-a-page');
   assert.equal(res.status, 404);
+  assert.match(await res.text(), /988/);
 });
