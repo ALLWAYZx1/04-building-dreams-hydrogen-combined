@@ -1,0 +1,49 @@
+import {test, before, after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import handler from '../api/handler.js';
+let server, base;
+before(async () => {
+  server = createServer(handler);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(async () => {server.closeAllConnections(); await new Promise(resolve => server.close(resolve));});
+for (const [path, expected] of [
+  ['/', 'Building Dreams'], ['/prezzure', '988'],
+  ['/original', 'Building Dreams'], ['/original/prezzure', 'PREZZURE'],
+  ['/prezzure/chat?name=TestBuddy', 'TestBuddy'],
+]) test(`SSR ${path} through production Node adapter`, async () => {
+  const res = await fetch(base + path);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.ok(res.headers.get('content-security-policy'));
+  assert.ok((await res.text()).includes(expected));
+});
+async function chat(body, method = 'POST') {
+  return fetch(base + '/api/chat', {method, headers: {'content-type':'application/json'}, body: JSON.stringify(body)});
+}
+test('mock chat accepts the legacy request shape; never calls a provider', async () => {
+  const res = await chat({messages: [{role:'user',content:'Hello'}], companion:{name:'TestBuddy'}});
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const result = await res.json();
+  assert.equal(result.mock, true);
+  assert.match(result.reply, /TestBuddy/);
+  assert.match(result.reply, /mock reply/);
+});
+test('invalid messages and malformed JSON return 400, not crashes', async () => {
+  for (const body of [null, {}, {messages:[null]}, {messages:[{role:'invalid',content:'hi'}]}]) {
+    assert.equal((await chat(body)).status, 400);
+  }
+  const res = await fetch(base + '/api/chat', {method:'POST', body:'{'});
+  assert.equal(res.status, 400);
+});
+test('unsupported methods return 405', async () => {
+  assert.equal((await fetch(base + '/api/chat')).status, 405);
+  assert.equal((await chat({}, 'PUT')).status, 405);
+});
+test('unknown pages return 404 rather than commerce/provider errors', async () => {
+  const res = await fetch(base + '/not-a-page');
+  assert.equal(res.status, 404);
+});
