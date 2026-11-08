@@ -60,4 +60,5 @@ test('unsupported methods return 405', async () => {
 test('unknown pages return 404 rather than commerce/provider errors', async () => {
   const res = await fetch(base + '/not-a-page');
   assert.equal(res.status, 404);
+  assert.match(await res.text(), /988/);
 });
