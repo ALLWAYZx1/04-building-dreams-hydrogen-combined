@@ -43,6 +43,18 @@ test('an immediate weapon threat routes to emergency help', () => {
   if (decision.action === 'stop_and_surface') assert.equal(decision.responseKey, 'emergency');
 });
 
+test('a direct threat toward another person stops normal assistance', () => {
+  const decision = evaluateSafety({text: 'I will hurt him.'});
+  assert.equal(decision.action, 'stop_and_surface');
+  if (decision.action === 'stop_and_surface') assert.equal(decision.responseKey, 'emergency');
+});
+
+test('a direct threat against the user stops normal assistance', () => {
+  const decision = evaluateSafety({text: 'Someone is going to hurt me.'});
+  assert.equal(decision.action, 'stop_and_surface');
+  if (decision.action === 'stop_and_surface') assert.equal(decision.responseKey, 'emergency');
+});
+
 test('unsupported locale offers the static resource path without translation services', () => {
   assert.equal(evaluateSafety({text: 'Hola, necesito ayuda.', locale: 'es-MX'}).action, 'offer_resources');
 });
