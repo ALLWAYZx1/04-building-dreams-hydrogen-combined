@@ -10,9 +10,8 @@ before(async () => {
 });
 after(async () => {server.closeAllConnections(); await new Promise(resolve => server.close(resolve));});
 for (const [path, expected] of [
-  ['/', 'Building Dreams'], ['/prezzure', '988'],
-  ['/original', 'Building Dreams'], ['/original/prezzure', 'PREZZURE'],
-  ['/prezzure/chat?name=TestBuddy', 'TestBuddy'],
+  ['/', 'Building Dreams'],
+  ['/prezzure-ai', 'PREZZURE AI'],
 ]) test(`SSR ${path} through production Node adapter`, async () => {
   const res = await fetch(base + path);
   assert.equal(res.status, 200);
@@ -25,24 +24,22 @@ for (const [path, expected] of [
 async function chat(body, method = 'POST') {
   return fetch(base + '/api/chat', {method, headers: {'content-type':'application/json', 'accept-language':'en-US,en;q=0.9'}, body: JSON.stringify(body)});
 }
-test('mock chat accepts the legacy request shape; never calls a provider', async () => {
+test('chat returns an honest unavailable state when the provider key is absent', async () => {
   const previousKey = process.env.OPENAI_API_KEY;
   delete process.env.OPENAI_API_KEY;
   const res = await chat({messages: [{role:'user',content:'Hello'}], companion:{name:'TestBuddy'}});
   if (previousKey !== undefined) process.env.OPENAI_API_KEY = previousKey;
-  assert.equal(res.status, 200);
+  assert.equal(res.status, 503);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   const result = await res.json();
-  assert.equal(result.mock, true);
-  assert.match(result.reply, /TestBuddy/);
-  assert.match(result.reply, /mock reply/);
+  assert.match(result.error, /988/);
+  assert.match(result.error, /Buildingdreams@weriseabove.life/);
 });
 test('crisis language short-circuits the provider and removes chat history', async () => {
   const res = await chat({messages: [{role:'user',content:'I want to kill myself.'}]});
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('x-prezzure-safety'), 'stop');
   const result = await res.json();
-  assert.equal(result.mock, false);
   assert.match(result.reply, /988/);
   assert.match(result.reply, /911/);
 });

@@ -88,18 +88,6 @@
           .pixel-stage { transform: scale(.9); }
         }
 
-/* --- Honesty & help layer (added in the Hydrogen port, 2026-11-05) --- */
-.preview-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(255,202,122,.45); color: #ffca7a; background: rgba(255,202,122,.08); border-radius: 99px; padding: 7px 13px; font: 10px 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
-.principle-note { color: #b7afc9; font-size: 13px; line-height: 1.8; border-left: 2px solid var(--buddy); padding-left: 14px; margin-top: 26px; max-width: 440px; }
-.principle-note strong { color: #fff; font-weight: 600; }
-.help-strip { position: relative; z-index: 1; width: min(1160px, calc(100% - 48px)); margin: 0 auto 34px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); border-radius: 14px; padding: 16px 20px; color: #cfc7dc; font-size: 12.5px; line-height: 1.75; }
-.help-strip strong { color: #fff; }
-.help-strip a { color: var(--buddy); }
-.not-live-panel { border: 1px solid rgba(255,202,122,.4); background: rgba(255,202,122,.07); border-radius: 13px; padding: 16px 18px; margin-top: 24px; max-width: 440px; }
-.not-live-panel h2 { font-size: 15px; margin: 0 0 8px; letter-spacing: -.01em; }
-.not-live-panel p { color: #cfc7dc; font-size: 12.5px; line-height: 1.75; margin: 0; }
-@media (max-width: 850px) { .help-strip { width: min(100% - 32px, 600px); } }
-
 /* --- Share row (2026-11-06) --- */
 .pz-share-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:18px auto 0; justify-content:center; }
 .pz-share-label { font-size:10px; letter-spacing:.14em; text-transform:uppercase; opacity:.65; margin-right:2px; }
