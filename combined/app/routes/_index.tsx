@@ -116,11 +116,11 @@ export default function Index() {
             <small>STRUCTURE · DIGNITY · OPPORTUNITY</small>
           </span>
         </a>
-        <nav className="bd-nav" aria-label="Main navigation"><a href="/original">Original site</a>
+        <nav className="bd-nav" aria-label="Main navigation">
           <a href="#why">Why we exist</a>
           <a href="#program">The program</a>
           <a href="#pilot">The pilot</a>
-          <a className="bd-nav-cta" href="/prezzure">
+          <a className="bd-nav-cta" href="/prezzure-ai">
             Meet PREZZURE <span aria-hidden="true">↗</span>
           </a>
         </nav>
@@ -144,7 +144,7 @@ export default function Index() {
             <a className="bd-button bd-button-support" href={BD_SUPPORT}>
               Support the build
             </a>
-            <a className="bd-text-link" href="/prezzure">
+            <a className="bd-text-link" href="/prezzure-ai">
               See the PREZZURE companion <span aria-hidden="true">↗</span>
             </a>
           </div>
@@ -209,7 +209,7 @@ export default function Index() {
             <p>
               Resources, guidance, and the PREZZURE companion are open to anyone, from home, on your own device. No sign-in, no gate, nothing to prove. You do not have to hit bottom to deserve a clearer next step.
             </p>
-            <a className="bd-text-link" href="/prezzure">
+            <a className="bd-text-link" href="/prezzure-ai">
               Meet the companion <span aria-hidden="true">↗</span>
             </a>
           </article>
@@ -338,7 +338,7 @@ export default function Index() {
             <p>
               The next step is to listen locally, form trusted partnerships, shape a manageable pilot, and learn from the people the program is meant to serve. The plan should grow from real community needs, not assumptions.
             </p>
-            <a className="bd-button bd-button-light" href="/prezzure">
+            <a className="bd-button bd-button-light" href="/prezzure-ai">
               Explore the PREZZURE companion <span aria-hidden="true">↗</span>
             </a>
           </div>
@@ -392,7 +392,7 @@ export default function Index() {
             <a href="https://www.instagram.com/allwayzinthemixx" target="_blank" rel="noreferrer">Instagram — @allwayzinthemixx</a>
             <a href={BD_SUPPORT}>Support the build</a>
           </nav>
-          <a className="bd-footer-link" href="/prezzure">
+          <a className="bd-footer-link" href="/prezzure-ai">
             Meet PREZZURE AI ↗
           </a>
         </div>
