@@ -28,7 +28,7 @@ Retired original routes are not registered in the served route tree.
 - `OPENAI_MODEL` is optional and defaults to `gpt-4.1-mini`.
 - If the key is absent or the provider is unavailable, the endpoint returns an honest error and human-support route. It never fabricates a reply.
 - Conversation state exists only in the active browser session and request handling. Building Dreams does not create participant records from chat.
-- Immigration, visa, and documentation-related messages are rejected before provider forwarding. The companion must never ask for this information.
+- Immigration, visa, and documentation-related messages are blocked in the browser and rejected again by the server before provider forwarding. Rejected content is cleared from the active chat history. The companion must never ask for this information.
 
 ## Protection requirements
 
