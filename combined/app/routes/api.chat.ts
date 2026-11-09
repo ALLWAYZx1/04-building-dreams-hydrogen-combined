@@ -20,7 +20,7 @@ const RATE_LIMIT_MAX = 20;
 const rateBuckets = new Map<string, {count: number; resetAt: number}>();
 
 const HUMAN_HELP = "The companion is briefly unavailable. A person can always help: call or text 988. For immediate danger, call 911. Human contact: Buildingdreams@weriseabove.life.";
-const PROTECTED_STATUS_DATA = /\\b(?:immigration|immigrant|undocumented|visa|green card|asylum|citizenship|work permit|DACA|deportation|ICE)\\b/i;
+const PROTECTED_STATUS_DATA = /\b(?:immigration|immigrant|undocumented|visa|green card|asylum|citizenship|work permit|DACA|deportation|ICE)\b/i;
 
 function clientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");

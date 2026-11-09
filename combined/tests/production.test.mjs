@@ -19,7 +19,10 @@ for (const [path, expected] of [
   assert.ok(res.headers.get('content-security-policy'));
   const html = await res.text();
   assert.ok(html.includes(expected));
-  if (path === '/not-a-page') assert.match(html, /988/);
+  assert.match(html, /Call 911/);
+  assert.match(html, /Call 988/);
+  assert.match(html, /Text 988/);
+  assert.match(html, /Buildingdreams@weriseabove.life/);
 });
 async function chat(body, method = 'POST') {
   return fetch(base + '/api/chat', {method, headers: {'content-type':'application/json', 'accept-language':'en-US,en;q=0.9'}, body: JSON.stringify(body)});
