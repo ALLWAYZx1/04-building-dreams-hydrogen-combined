@@ -38,13 +38,24 @@ const BD_TG = 'https://t.me/share/url?url=' + encodeURIComponent(BD_URL) + '&tex
 const BD_SUPPORT = 'mailto:Buildingdreams@weriseabove.life?subject=' + encodeURIComponent('Support Building Dreams');
 
 function ShareRow({className}: {className?: string}) {
-  const copyLink = () => {
-    if (typeof navigator !== 'undefined') {
-      if (navigator.share) {
-        void navigator.share({title: 'Building Dreams', text: BD_TEXT, url: BD_URL}).catch(() => undefined);
+  const copyLink = async () => {
+    if (typeof navigator === 'undefined') return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(BD_URL);
         return;
       }
-      if (navigator.clipboard) void navigator.clipboard.writeText(BD_URL).catch(() => undefined);
+      const field = document.createElement('textarea');
+      field.value = BD_URL;
+      field.setAttribute('readonly', '');
+      field.style.position = 'absolute';
+      field.style.left = '-9999px';
+      document.body.appendChild(field);
+      field.select();
+      document.execCommand('copy');
+      field.remove();
+    } catch {
+      // The other share destinations remain available if clipboard access is blocked.
     }
   };
   return (
@@ -207,7 +218,7 @@ export default function Index() {
             <span className="bd-tier-kicker">First door — open to anyone</span>
             <h3>The front door is for everybody</h3>
             <p>
-              Resources, guidance, and the PREZZURE companion are open to anyone, from home, on your own device. No sign-in, no gate, nothing to prove. You do not have to hit bottom to deserve a clearer next step.
+              The digital companion and practical guidance are open to anyone, from home, on your own device. No sign-in, no gate, nothing to prove. You do not have to hit bottom to deserve a clearer next step.
             </p>
             <a className="bd-text-link" href="/prezzure-ai">
               Meet the companion <span aria-hidden="true">↗</span>
