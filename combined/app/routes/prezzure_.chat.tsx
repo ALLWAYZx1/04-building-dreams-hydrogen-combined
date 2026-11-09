@@ -14,6 +14,7 @@ type Role = "user" | "assistant";
 type Message = {id: number; role: Role; content: string};
 
 const HUMAN_HELP = "The companion is briefly unavailable. A person can always help: call or text 988. For immediate danger, call 911. Human contact: Buildingdreams@weriseabove.life.";
+const PROTECTED_STATUS_DATA = /\b(?:immigration|immigrant|undocumented|visa|green card|asylum|citizenship|work permit|DACA|deportation|ICE)\b/i;
 
 export default function PrezzureAI() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -31,6 +32,12 @@ export default function PrezzureAI() {
     event?.preventDefault();
     const content = input.trim();
     if (!content || sending) return;
+    if (PROTECTED_STATUS_DATA.test(content)) {
+      setInput("");
+      setMessages([]);
+      setError("Please do not share immigration, visa, or documentation details here. Send a general question without those details, or contact Buildingdreams@weriseabove.life for human support.");
+      return;
+    }
     const userMessage: Message = {id: nextId.current++, role: "user", content: content.slice(0, 2000)};
     const nextMessages = [...messages, userMessage];
     setMessages(nextMessages);
@@ -46,6 +53,7 @@ export default function PrezzureAI() {
       });
       const result: unknown = await response.json().catch(() => ({}));
       const data = result && typeof result === "object" ? result as Record<string, unknown> : {};
+      if (response.headers.get("x-prezzure-protected-data") === "rejected") setMessages([]);
       if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : HUMAN_HELP);
       if (typeof data.reply !== "string" || !data.reply.trim()) throw new Error(HUMAN_HELP);
       const reply: Message = {id: nextId.current++, role: "assistant", content: data.reply.trim()};

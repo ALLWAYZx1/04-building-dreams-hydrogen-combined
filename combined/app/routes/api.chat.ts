@@ -72,7 +72,10 @@ export async function action({request}: ActionFunctionArgs) {
   }
 
   if (messages.some((message) => message.role === "user" && PROTECTED_STATUS_DATA.test(message.content))) {
-    return json({error: "Please do not share immigration, visa, or documentation details here. Send a general question without those details, or contact Buildingdreams@weriseabove.life for human support."}, {status: 400});
+    return json(
+      {error: "Please do not share immigration, visa, or documentation details here. Send a general question without those details, or contact Buildingdreams@weriseabove.life for human support."},
+      {status: 400, headers: {"X-Prezzure-Protected-Data": "rejected"}},
+    );
   }
 
   const safetyDecisions = messages

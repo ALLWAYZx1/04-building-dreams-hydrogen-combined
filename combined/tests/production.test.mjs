@@ -35,6 +35,7 @@ test('legacy companion path redirects to the canonical front door', async () => 
 test('immigration and documentation details are rejected before provider processing', async () => {
   const response = await chat({messages: [{role:'user',content:'I am undocumented and need help.'}]});
   assert.equal(response.status, 400);
+  assert.equal(response.headers.get('x-prezzure-protected-data'), 'rejected');
   const result = await response.json();
   assert.doesNotMatch(JSON.stringify(result), /undocumented/);
   assert.match(result.error, /Buildingdreams@weriseabove.life/);
