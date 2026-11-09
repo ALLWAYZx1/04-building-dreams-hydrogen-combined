@@ -1,7 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import type {FormEvent, KeyboardEvent} from "react";
 import type {LinksFunction, MetaFunction} from "react-router";
-import {useSearchParams} from "react-router";
 import prezzureStyles from "../styles/prezzure.css?url";
 
 export const links: LinksFunction = () => [{rel: "stylesheet", href: prezzureStyles}];
@@ -17,7 +16,6 @@ type Message = {id: number; role: Role; content: string};
 const HUMAN_HELP = "The companion is briefly unavailable. A person can always help: call or text 988. For immediate danger, call 911. Human contact: Buildingdreams@weriseabove.life.";
 
 export default function PrezzureAI() {
-  const [params] = useSearchParams();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);

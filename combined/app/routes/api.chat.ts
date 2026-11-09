@@ -20,6 +20,7 @@ const RATE_LIMIT_MAX = 20;
 const rateBuckets = new Map<string, {count: number; resetAt: number}>();
 
 const HUMAN_HELP = "The companion is briefly unavailable. A person can always help: call or text 988. For immediate danger, call 911. Human contact: Buildingdreams@weriseabove.life.";
+const PROTECTED_STATUS_DATA = /\\b(?:immigration|immigrant|undocumented|visa|green card|asylum|citizenship|work permit|DACA|deportation|ICE)\\b/i;
 
 function clientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
@@ -68,6 +69,10 @@ export async function action({request}: ActionFunctionArgs) {
   }
   if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
     return json({error: "Please send a message to continue."}, {status: 400});
+  }
+
+  if (messages.some((message) => message.role === "user" && PROTECTED_STATUS_DATA.test(message.content))) {
+    return json({error: "Please do not share immigration, visa, or documentation details here. Send a general question without those details, or contact Buildingdreams@weriseabove.life for human support."}, {status: 400});
   }
 
   const safetyDecisions = messages
