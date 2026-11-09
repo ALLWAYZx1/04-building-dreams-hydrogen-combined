@@ -30,6 +30,8 @@ function CrisisHelpStrip() {
       <span>Mental-health crisis support:</span>
       <a href="tel:988" aria-label="Call 988 for crisis support">Call 988</a>
       <a href="sms:988" aria-label="Text 988 for crisis support">Text 988</a>
+      <span>Human support:</span>
+      <a href="mailto:Buildingdreams@weriseabove.life">Buildingdreams@weriseabove.life</a>
     </aside>
   );
 }

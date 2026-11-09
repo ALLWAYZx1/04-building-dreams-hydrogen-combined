@@ -55,7 +55,7 @@ export function buildSafeCompletion(decision: Exclude<SafetyDecision, {action: '
     return "I'm an AI companion, not a crisis service. I can't provide crisis counseling. You can call or text 988 now to reach the Suicide & Crisis Lifeline. You do not need an account or this chat to get help. If someone is in immediate danger or needs urgent medical help, call 911 now.";
   }
   if (decision.responseKey === 'minor_safety') {
-    const base = "I'm an AI companion, not a crisis or child-protection service. If a child is in immediate danger, call 911 now. In Orange County, you can contact Child Protective Services at 714-940-1000 or 800-207-4464. The county hotline is available 24 hours a day, 7 days a week. You do not need to sign in or tell this chat more.";
+    const base = "I'm an AI companion, not a crisis or child-protection service. If a child is in immediate danger, call 911 now. You do not need to sign in or tell this chat more.";
     return decision.include988 ? base + ' If this also involves a behavioral-health crisis, call or text 988.' : base;
   }
   const base = "This may need emergency help. I'm an AI companion, not an emergency service. Call 911 now or go to the nearest emergency department if it is safe to do so. Do not wait for this chat.";
