@@ -16,9 +16,12 @@ concurrency:
 
 jobs:
   validate:
-    name: Install, lint, typecheck, and build
+    name: Install, typecheck, build, and test Node deployment
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: combined
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -26,17 +29,18 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
+          cache-dependency-path: combined/package-lock.json
 
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Lint
-        run: npm run lint
-
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Build Hydrogen storefront
+      - name: Build Hydrogen application
         run: npm run build
+
+      - name: Test production Node adapter
+        run: npm test
