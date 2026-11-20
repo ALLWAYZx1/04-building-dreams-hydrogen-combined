@@ -1,5 +1,5 @@
-import {Money} from '@shopify/hydrogen';
-import type {MoneyV2} from '@shopify/hydrogen/storefront-api-types';
+import {Money} from '~/components/Money';
+import type {MoneyV2} from '@shopify/hydrogen';
 
 export function ProductPrice({
   price,

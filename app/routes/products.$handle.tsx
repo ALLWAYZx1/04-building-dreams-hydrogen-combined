@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {Link, redirect, useLoaderData} from 'react-router';
+import {Link, redirect, useLoaderData, useLocation, useNavigate} from 'react-router';
 import type {Route} from './+types/products.$handle';
 import pageStyles from '~/styles/daylight-pages.css?url';
 import conversionStyles from '~/styles/conversion.css?url';
@@ -12,21 +12,22 @@ export function links() {
 }
 import {
   getSelectedProductOptions,
-  Analytics,
-  useOptimisticVariant,
-  getProductOptions,
-  getAdjacentAndFirstAvailableVariants,
-  useSelectedOptionInUrlParam,
-  Image,
-  Money,
+  gql,
+  type StorefrontApi,
 } from '@shopify/hydrogen';
 import {ProductPrice} from '~/components/ProductPrice';
 import {ProductForm} from '~/components/ProductForm';
 import {AddToCartButton} from '~/components/AddToCartButton';
+import {Money} from '~/components/Money';
+import {ProductViewedTracker} from '~/components/AnalyticsTrackers';
+import {ShopifyImage} from '~/components/ShopifyImage';
 import {useAside} from '~/components/Aside';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
+import {storefrontClientContext} from '~/lib/storefront';
+import {ProductProvider, useProduct} from '~/lib/product';
+import {variantUrl} from '~/lib/variants';
 
-export const meta: Route.MetaFunction = ({data}) => {
+export const meta: Route.MetaFunction = ({loaderData: data}) => {
   const description =
     data?.product.seo?.description ||
     data?.product.description?.replace(/\s+/g, ' ').trim().slice(0, 160) ||
@@ -44,45 +45,80 @@ export const meta: Route.MetaFunction = ({data}) => {
 export async function loader({context, params, request}: Route.LoaderArgs) {
   const {handle} = params;
   if (!handle) throw new Response('Product not found', {status: 404});
-  const {product} = await context.storefront.query(PRODUCT_QUERY, {
-    variables: {handle, selectedOptions: getSelectedProductOptions(request)},
+  const storefrontClient = context.get(storefrontClientContext);
+  const productResult = await storefrontClient.graphql(PRODUCT_QUERY, {
+    variables: {handle, selectedOptions: getSelectedProductOptions({
+      searchParams: new URL(request.url).searchParams,
+    })},
   });
+  const product = productResult.data?.product;
   if (!product?.id) throw new Response('Product not found', {status: 404});
   redirectIfHandleIsLocalized(request, {handle, data: product});
   // Related products power the "Complete the Look" rail at the bottom of
   // the page. Recommendations are a guidance nicety, never a page failure:
   // if the query errors, the page renders without the rail.
-  const {productRecommendations} = await context.storefront
-    .query(RECOMMENDED_PRODUCTS_QUERY, {variables: {productId: product.id}})
-    .catch(() => ({productRecommendations: null}));
+  const productRecommendations = await storefrontClient
+    .graphql(RECOMMENDED_PRODUCTS_QUERY, {variables: {productId: product.id}})
+    .then((result) => result.data?.productRecommendations ?? null)
+    .catch(() => null);
   const recommended = (productRecommendations ?? [])
-    .filter((item: any) => item.id !== product.id)
+    .filter((item) => item.id !== product.id)
     .slice(0, 4);
   return {product, recommended};
 }
 
 export default function Product() {
   const {product, recommended} = useLoaderData<typeof loader>();
-  const {open, type: asideType} = useAside();
-  const selectedVariant = useOptimisticVariant(
-    product.selectedOrFirstAvailableVariant,
-    getAdjacentAndFirstAvailableVariants(product),
+  const navigate = useNavigate();
+  const location = useLocation();
+  return (
+    <ProductProvider
+      product={product}
+      onSelect={(result) => {
+        // Keep the URL as the shareable source of truth for the selection,
+        // like the classic template's useSelectedOptionInUrlParam. When
+        // the selection fully resolves, skip the default revalidation:
+        // the provider already holds the resolved variant.
+        const href = variantUrl(
+          product,
+          result.selectedOptions,
+          result.selectedVariant?.product.handle,
+          new URLSearchParams(location.search),
+        );
+        void navigate(href, {
+          replace: true,
+          preventScrollReset: true,
+          ...(result.status === 'resolved'
+            ? {defaultShouldRevalidate: false}
+            : {}),
+        });
+      }}
+    >
+      <ProductPage product={product} recommended={recommended} />
+    </ProductProvider>
   );
-  useSelectedOptionInUrlParam(selectedVariant.selectedOptions);
-  // getProductOptions() returns [] unless encodedVariantExistence and
-  // encodedVariantAvailability are on the product. Without them the size
-  // and color pickers never render, even when the catalog has variants.
-  const productOptions = getProductOptions({
-    ...product,
-    selectedOrFirstAvailableVariant: selectedVariant,
-  });
+}
+
+type RecommendedProduct = NonNullable<
+  StorefrontApi.ResultOf<typeof RECOMMENDED_PRODUCTS_QUERY>['productRecommendations']
+>[number];
+
+function ProductPage({
+  product,
+  recommended,
+}: {
+  product: NonNullable<DaylightProductQuery['product']>;
+  recommended: RecommendedProduct[];
+}) {
+  const {open, type: asideType} = useAside();
+  const {selectedVariant} = useProduct();
   const images = product.images.nodes;
   const [activeImage, setActiveImage] = useState(
-    images.findIndex((image: any) => image.id === selectedVariant?.image?.id),
+    images.findIndex((image) => image.id === selectedVariant?.image?.id),
   );
   useEffect(() => {
     const variantImageIndex = images.findIndex(
-      (image: any) => image.id === selectedVariant?.image?.id,
+      (image) => image.id === selectedVariant?.image?.id,
     );
     if (variantImageIndex >= 0) setActiveImage(variantImageIndex);
   }, [images, selectedVariant?.image?.id]);
@@ -95,11 +131,11 @@ export default function Product() {
         <div className="product-gallery">
           <p className="eyebrow">We Rise Above · No Final Form</p>
           {shownImage ? (
-            <Image data={shownImage} sizes="(min-width: 45em) 50vw, 100vw" />
+            <ShopifyImage data={shownImage} sizes="(min-width: 45em) 50vw, 100vw" />
           ) : null}
           {images.length > 1 ? (
             <div className="product-thumbnails">
-              {images.map((image: any, index: number) => (
+              {images.map((image, index) => (
                 <button
                   type="button"
                   key={image.id}
@@ -111,7 +147,7 @@ export default function Product() {
                   onClick={() => setActiveImage(index)}
                   aria-label={`View image ${index + 1}`}
                 >
-                  <Image data={image} sizes="80px" />
+                  <ShopifyImage data={image} sizes="80px" />
                 </button>
               ))}
             </div>
@@ -128,8 +164,7 @@ export default function Product() {
             compareAtPrice={selectedVariant?.compareAtPrice}
           />
           <ProductForm
-            productOptions={productOptions}
-            selectedVariant={selectedVariant}
+            product={product}
             quantity={quantity}
             onQuantityChange={setQuantity}
           />
@@ -154,27 +189,26 @@ export default function Product() {
             </p>
           </section>
         </div>
-        <Analytics.ProductView
-          data={{
-            products: [
-              {
-                id: product.id,
-                title: product.title,
-                price: selectedVariant?.price.amount || '0',
-                vendor: product.vendor,
-                variantId: selectedVariant?.id || '',
-                variantTitle: selectedVariant?.title || '',
-                quantity,
-              },
-            ],
-          }}
+        <ProductViewedTracker
+          products={[
+            {
+              id: product.id,
+              title: product.title,
+              price: selectedVariant?.price,
+              vendor: product.vendor,
+              variantId: selectedVariant?.id || '',
+              variantTitle: selectedVariant?.title || '',
+              quantity,
+              sku: selectedVariant?.sku,
+            },
+          ]}
         />
       </div>
       {recommended.length > 0 ? (
         <section className="wra-related" aria-label="Complete the look">
           <h2>Complete the Look</h2>
           <div className="wra-related-grid">
-            {recommended.map((item: any) => (
+            {recommended.map((item) => (
               <Link
                 className="product-item"
                 key={item.id}
@@ -182,7 +216,7 @@ export default function Product() {
                 to={`/products/${item.handle}`}
               >
                 {item.featuredImage ? (
-                  <Image
+                  <ShopifyImage
                     alt={item.featuredImage.altText || item.title}
                     aspectRatio="4/5"
                     data={item.featuredImage}
@@ -213,7 +247,6 @@ export default function Product() {
               {
                 merchandiseId: selectedVariant.id,
                 quantity,
-                selectedVariant,
               },
             ]}
           >
@@ -225,14 +258,18 @@ export default function Product() {
   );
 }
 
-const PRODUCT_QUERY = `#graphql
+const PRODUCT_QUERY = gql(`
   fragment DaylightProductVariant on ProductVariant {
-    availableForSale compareAtPrice { amount currencyCode } id
+    availableForSale
+    compareAtPrice { amount currencyCode }
+    id
     image { id url altText width height }
     price { amount currencyCode }
     product { title handle }
     selectedOptions { name value }
-    sku title unitPrice { amount currencyCode }
+    sku
+    title
+    unitPrice { amount currencyCode }
   }
   query DaylightProduct($country: CountryCode, $handle: String!, $language: LanguageCode, $selectedOptions: [SelectedOptionInput!]!)
     @inContext(country: $country, language: $language) {
@@ -247,9 +284,15 @@ const PRODUCT_QUERY = `#graphql
       seo { description title }
     }
   }
-` as const;
+`);
 
-const RECOMMENDED_PRODUCTS_QUERY = `#graphql
+export type DaylightProductQuery = StorefrontApi.ResultOf<typeof PRODUCT_QUERY>;
+
+export type DaylightProductVariantFragment = NonNullable<
+  NonNullable<DaylightProductQuery['product']>['selectedOrFirstAvailableVariant']
+>;
+
+const RECOMMENDED_PRODUCTS_QUERY = gql(`
   query ProductRecommendations(
     $country: CountryCode
     $language: LanguageCode
@@ -274,4 +317,4 @@ const RECOMMENDED_PRODUCTS_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);

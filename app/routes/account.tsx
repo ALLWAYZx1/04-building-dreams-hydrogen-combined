@@ -1,23 +1,26 @@
 import {
   data as remixData,
-  Form,
   NavLink,
   Outlet,
   useLoaderData,
 } from 'react-router';
 import type {Route} from './+types/account';
 import {CUSTOMER_DETAILS_QUERY} from '~/graphql/customer-account/CustomerDetailsQuery';
+import {requireCustomerAccount} from '~/lib/customer-account';
 
 export function shouldRevalidate() {
   return true;
 }
 
-export async function loader({context}: Route.LoaderArgs) {
-  const {customerAccount} = context;
-  const {data, errors} = await customerAccount.query(CUSTOMER_DETAILS_QUERY, {
-    variables: {
-      language: customerAccount.i18n.language,
-    },
+export async function loader({context, request}: Route.LoaderArgs) {
+  const url = new URL(request.url);
+  const {client, accessToken} = await requireCustomerAccount(
+    context,
+    url.pathname + url.search,
+  );
+
+  const {data, errors} = await client.graphql(CUSTOMER_DETAILS_QUERY, {
+    accessToken,
   });
 
   if (errors?.length || !data?.customer) {
@@ -87,11 +90,16 @@ export default function AccountLayout() {
 }
 
 function Logout() {
+  // Plain HTML form on purpose: POST /account/logout is a Hydrogen
+  // 2026.10 route handler that answers with a raw redirect (to
+  // Shopify's logout endpoint when an id_token exists). A React Router
+  // <Form> submits by fetch and cannot follow it; a native browser
+  // submit can, and it keeps logout working without JavaScript.
   return (
-    <Form className="account-logout" method="POST" action="/account/logout">
+    <form className="account-logout" method="POST" action="/account/logout">
       <button className="account-nav-link account-signout" type="submit">
         Sign out
       </button>
-    </Form>
+    </form>
   );
 }

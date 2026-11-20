@@ -1,13 +1,15 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/policies.$handle';
 import {type Shop} from '@shopify/hydrogen/storefront-api-types';
+import {gql} from '@shopify/hydrogen';
+import {storefrontClientContext} from '~/lib/storefront';
 
 type SelectedPolicies = keyof Pick<
   Shop,
   'privacyPolicy' | 'shippingPolicy' | 'termsOfService' | 'refundPolicy'
 >;
 
-export const meta: Route.MetaFunction = ({data}) => {
+export const meta: Route.MetaFunction = ({loaderData: data}) => {
   return [
     {title: `${data?.policy.title ?? 'Policy'} | We Rise Above`},
     {
@@ -27,18 +29,18 @@ export async function loader({params, context}: Route.LoaderArgs) {
     (_: unknown, m1: string) => m1.toUpperCase(),
   ) as SelectedPolicies;
 
-  const data = await context.storefront.query(POLICY_CONTENT_QUERY, {
+  const storefrontClient = context.get(storefrontClientContext);
+  const {data} = await storefrontClient.graphql(POLICY_CONTENT_QUERY, {
     variables: {
       privacyPolicy: false,
       shippingPolicy: false,
       termsOfService: false,
       refundPolicy: false,
       [policyName]: true,
-      language: context.storefront.i18n?.language,
     },
   });
 
-  const policy = data.shop?.[policyName];
+  const policy = data?.shop?.[policyName];
 
   if (!policy) {
     throw new Response('Could not find the policy', {status: 404});
@@ -65,7 +67,7 @@ export default function Policy() {
 }
 
 // NOTE: https://shopify.dev/docs/api/storefront/latest/objects/Shop
-const POLICY_CONTENT_QUERY = `#graphql
+const POLICY_CONTENT_QUERY = gql(`
   fragment Policy on ShopPolicy {
     body
     handle
@@ -96,4 +98,4 @@ const POLICY_CONTENT_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);

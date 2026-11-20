@@ -1,28 +1,35 @@
-import {Link, useFetcher, type Fetcher} from 'react-router';
-import {Image, Money} from '@shopify/hydrogen';
-import React, {useRef, useEffect} from 'react';
+import {Link} from 'react-router';
 import {
-  getEmptyPredictiveSearchResult,
-  urlWithTrackingParams,
-  type PredictiveSearchReturn,
-} from '~/lib/search';
+  getPredictiveSearchItemUrl,
+  type PredictiveSearchArticleItem,
+  type PredictiveSearchCollectionItem,
+  type PredictiveSearchDataFromHandlers,
+  type PredictiveSearchPageItem,
+  type PredictiveSearchProductItem,
+  type PredictiveSearchQueryItem,
+} from '@shopify/hydrogen';
+import {
+  usePredictiveSearch,
+  usePredictiveSearchActions,
+} from '@shopify/hydrogen/react';
+import React, {useRef, useEffect} from 'react';
+import {Money} from '~/components/Money';
+import {ShopifyImage} from '~/components/ShopifyImage';
+import type {predictiveSearchHandlers} from '~/lib/predictive-search-handlers';
+import {routeTemplates} from '~/lib/route-templates';
 import {useAside} from './Aside';
 
-type PredictiveSearchItems = PredictiveSearchReturn['result']['items'];
+type SearchData = PredictiveSearchDataFromHandlers<
+  typeof predictiveSearchHandlers
+>;
+type PredictiveSearchItems = SearchData['items'];
 
-type UsePredictiveSearchReturn = {
+type SearchResultsPredictiveArgs = {
   term: React.MutableRefObject<string>;
   total: number;
   inputRef: React.MutableRefObject<HTMLInputElement | null>;
   items: PredictiveSearchItems;
-  fetcher: Fetcher<PredictiveSearchReturn>;
-};
-
-type SearchResultsPredictiveArgs = Pick<
-  UsePredictiveSearchReturn,
-  'term' | 'total' | 'inputRef' | 'items'
-> & {
-  state: Fetcher['state'];
+  state: 'idle' | 'loading' | 'submitting';
   closeSearch: () => void;
 };
 
@@ -37,13 +44,25 @@ type SearchResultsPredictiveProps = {
 };
 
 /**
- * Component that renders predictive search results
+ * Component that renders predictive search results from the 2026.10
+ * predictive search store (fed by the /api/predictive-search handlers).
  */
 export function SearchResultsPredictive({
   children,
 }: SearchResultsPredictiveProps) {
   const aside = useAside();
-  const {term, inputRef, fetcher, total, items} = usePredictiveSearch();
+  const actions = usePredictiveSearchActions();
+  const {status, result} = usePredictiveSearch<SearchData>();
+  const term = useRef<string>('');
+  term.current = result.term;
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  // capture the search input element as a ref
+  useEffect(() => {
+    if (!inputRef.current) {
+      inputRef.current = document.querySelector('input[type="search"]');
+    }
+  }, []);
 
   /*
    * Utility that resets the search input
@@ -60,16 +79,17 @@ export function SearchResultsPredictive({
    */
   function closeSearch() {
     resetInput();
+    actions.clear();
     aside.close();
   }
 
   return children({
-    items,
+    items: result.items,
     closeSearch,
     inputRef,
-    state: fetcher.state,
+    state: status === 'loading' ? 'loading' : 'idle',
     term,
-    total,
+    total: result.total,
   });
 }
 
@@ -91,10 +111,9 @@ function SearchResultsPredictiveArticles({
     <div className="predictive-search-result" key="articles">
       <h5>Articles</h5>
       <ul>
-        {articles.map((article) => {
-          const articleUrl = urlWithTrackingParams({
-            baseUrl: `/blogs/${article.blog.handle}/${article.handle}`,
-            trackingParams: article.trackingParameters,
+        {articles.map((article: PredictiveSearchArticleItem) => {
+          const articleUrl = getPredictiveSearchItemUrl(article, {
+            routes: routeTemplates,
             term: term.current ?? '',
           });
 
@@ -102,9 +121,9 @@ function SearchResultsPredictiveArticles({
             <li className="predictive-search-result-item" key={article.id}>
               <Link onClick={closeSearch} to={articleUrl}>
                 {article.image?.url && (
-                  <Image
+                  <ShopifyImage
                     alt={article.image.altText ?? ''}
-                    src={article.image.url}
+                    data={article.image}
                     width={50}
                     height={50}
                   />
@@ -132,10 +151,9 @@ function SearchResultsPredictiveCollections({
     <div className="predictive-search-result" key="collections">
       <h5>Collections</h5>
       <ul>
-        {collections.map((collection) => {
-          const collectionUrl = urlWithTrackingParams({
-            baseUrl: `/collections/${collection.handle}`,
-            trackingParams: collection.trackingParameters,
+        {collections.map((collection: PredictiveSearchCollectionItem) => {
+          const collectionUrl = getPredictiveSearchItemUrl(collection, {
+            routes: routeTemplates,
             term: term.current,
           });
 
@@ -143,9 +161,9 @@ function SearchResultsPredictiveCollections({
             <li className="predictive-search-result-item" key={collection.id}>
               <Link onClick={closeSearch} to={collectionUrl}>
                 {collection.image?.url && (
-                  <Image
+                  <ShopifyImage
                     alt={collection.image.altText ?? ''}
-                    src={collection.image.url}
+                    data={collection.image}
                     width={50}
                     height={50}
                   />
@@ -173,10 +191,9 @@ function SearchResultsPredictivePages({
     <div className="predictive-search-result" key="pages">
       <h5>Pages</h5>
       <ul>
-        {pages.map((page) => {
-          const pageUrl = urlWithTrackingParams({
-            baseUrl: `/pages/${page.handle}`,
-            trackingParams: page.trackingParameters,
+        {pages.map((page: PredictiveSearchPageItem) => {
+          const pageUrl = getPredictiveSearchItemUrl(page, {
+            routes: routeTemplates,
             term: term.current,
           });
 
@@ -206,10 +223,9 @@ function SearchResultsPredictiveProducts({
     <div className="predictive-search-result" key="products">
       <h5>Products</h5>
       <ul>
-        {products.map((product) => {
-          const productUrl = urlWithTrackingParams({
-            baseUrl: `/products/${product.handle}`,
-            trackingParams: product.trackingParameters,
+        {products.map((product: PredictiveSearchProductItem) => {
+          const productUrl = getPredictiveSearchItemUrl(product, {
+            routes: routeTemplates,
             term: term.current,
           });
 
@@ -219,9 +235,9 @@ function SearchResultsPredictiveProducts({
             <li className="predictive-search-result-item" key={product.id}>
               <Link to={productUrl} onClick={closeSearch}>
                 {image && (
-                  <Image
+                  <ShopifyImage
                     alt={image.altText ?? ''}
-                    src={image.url}
+                    data={image}
                     width={50}
                     height={50}
                   />
@@ -249,7 +265,7 @@ function SearchResultsPredictiveQueries({
 
   return (
     <datalist id={queriesDatalistId}>
-      {queries.map((suggestion) => {
+      {queries.map((suggestion: PredictiveSearchQueryItem) => {
         if (!suggestion) return null;
 
         return <option key={suggestion.text} value={suggestion.text} />;
@@ -272,33 +288,4 @@ function SearchResultsPredictiveEmpty({
       No results found for <q>{term.current}</q>
     </p>
   );
-}
-
-/**
- * Hook that returns the predictive search results and fetcher and input ref.
- * @example
- * '''ts
- * const { items, total, inputRef, term, fetcher } = usePredictiveSearch();
- * '''
- **/
-function usePredictiveSearch(): UsePredictiveSearchReturn {
-  const fetcher = useFetcher<PredictiveSearchReturn>({key: 'search'});
-  const term = useRef<string>('');
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  if (fetcher?.state === 'loading') {
-    term.current = String(fetcher.formData?.get('q') || '');
-  }
-
-  // capture the search input element as a ref
-  useEffect(() => {
-    if (!inputRef.current) {
-      inputRef.current = document.querySelector('input[type="search"]');
-    }
-  }, []);
-
-  const {items, total} =
-    fetcher?.data?.result ?? getEmptyPredictiveSearchResult();
-
-  return {items, total, inputRef, term, fetcher};
 }

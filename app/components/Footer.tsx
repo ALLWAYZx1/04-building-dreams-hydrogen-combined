@@ -1,6 +1,6 @@
 import {Suspense} from 'react';
 import {Await, NavLink} from 'react-router';
-import type {FooterQuery, HeaderQuery} from 'storefrontapi.generated';
+import type {FooterQuery, HeaderQuery} from '~/lib/fragments';
 import {KlaviyoSignup} from '~/components/KlaviyoSignup';
 
 interface FooterProps {
@@ -20,6 +20,7 @@ export function Footer({
         {(footer) => (
           <footer className="footer">
             <div className="footer-brand"><span>A★</span><strong>WE RISE ABOVE</strong><p>Faith. Discipline. Hard work. Keep rising.</p><small>NO FINAL FORM.</small></div>
+            <KlaviyoSignup />
             {footer?.menu && header.shop.primaryDomain?.url && (
               <FooterMenu
                 menu={footer.menu}
@@ -27,7 +28,6 @@ export function Footer({
                 publicStoreDomain={publicStoreDomain}
               />
             )}
-            <KlaviyoSignup />
             <FooterLegal />
           </footer>
         )}

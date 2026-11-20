@@ -1,14 +1,10 @@
 import type {Route} from './+types/[sitemap.xml]';
-import {getSitemapIndex} from '@shopify/hydrogen';
+import {storefrontClientContext} from '~/lib/storefront';
+import {getSitemapIndexResponse} from '~/lib/sitemap';
 
-export async function loader({
-  request,
-  context: {storefront},
-}: Route.LoaderArgs) {
-  const response = await getSitemapIndex({
-    storefront,
-    request,
-  });
+export async function loader({request, context}: Route.LoaderArgs) {
+  const storefrontClient = context.get(storefrontClientContext);
+  const response = await getSitemapIndexResponse(storefrontClient, request);
 
   response.headers.set('Cache-Control', `max-age=${60 * 60 * 24}`);
 
