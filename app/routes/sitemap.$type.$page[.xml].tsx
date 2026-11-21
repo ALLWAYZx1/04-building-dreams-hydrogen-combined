@@ -1,23 +1,24 @@
 import type {Route} from './+types/sitemap.$type.$page[.xml]';
-import {getSitemap} from '@shopify/hydrogen';
+import {storefrontClientContext} from '~/lib/storefront';
+import {getSitemapResponse, SITEMAP_TYPES, type SitemapType} from '~/lib/sitemap';
 
-export async function loader({
-  request,
-  params,
-  context: {storefront},
-}: Route.LoaderArgs) {
-  const response = await getSitemap({
-    storefront,
+export async function loader({params, context, request}: Route.LoaderArgs) {
+  const type = params.type as SitemapType;
+  if (!SITEMAP_TYPES.includes(type)) {
+    return new Response('Not found', {status: 404});
+  }
+
+  const storefrontClient = context.get(storefrontClientContext);
+  const response = await getSitemapResponse(
+    storefrontClient,
     request,
-    params,
-    locales: ['EN-US', 'EN-CA', 'FR-CA'],
-    getLink: ({type, baseUrl, handle, locale}) => {
-      if (!locale) return `${baseUrl}/${type}/${handle}`;
-      return `${baseUrl}/${locale}/${type}/${handle}`;
-    },
-  });
+    type,
+    Number(params.page),
+  );
 
-  response.headers.set('Cache-Control', `max-age=${60 * 60 * 24}`);
+  if (response.status === 200) {
+    response.headers.set('Cache-Control', `max-age=${60 * 60 * 24}`);
+  }
 
   return response;
 }

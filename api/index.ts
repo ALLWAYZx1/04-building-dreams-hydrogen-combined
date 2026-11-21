@@ -2,10 +2,16 @@
 /**
  * Vercel Node function entry for the Hydrogen storefront.
  *
- * Mirrors the Oxygen worker entry (server.ts on main) but adapted for
- * Vercel Functions: env from process.env, an in-memory Web Cache API
- * implementation instead of the workerd `caches` global, and Vercel's
- * `waitUntil` so background work survives the response.
+ * Hydrogen 2026.10 port: the classic entry built a Hydrogen context by
+ * hand (createHydrogenContext + AppSession + the cart query fragment)
+ * and passed it as the React Router load context. In 2026.10 that
+ * whole arrangement is gone — the built server entry (server.ts,
+ * shared with Oxygen) owns context creation, session commits, and
+ * storefront redirects. This file only adapts Vercel's invocation
+ * contract to that entry's worker-style fetch: env from process.env
+ * and a synthetic ExecutionContext whose waitUntil is fire-and-forget.
+ * server.ts falls back to an in-process cache when the host has no
+ * Web Cache API, which is the Vercel Node case.
  *
  * NOTE: Vercel invokes a default-exported handler FUNCTION. It does not
  * call a worker-style `export default {fetch}` object — that shape dies
@@ -27,28 +33,8 @@ try {
 } catch {
   // Best-effort DNS preference; unsupported runtimes can safely ignore it.
 }
-import {
-  createRequestHandler,
-  createHydrogenContext,
-  InMemoryCache,
-  storefrontRedirect,
-} from '@shopify/hydrogen';
 import {waitUntil} from '@vercel/functions';
-import {AppSession} from '../app/lib/session.js';
-import {CART_QUERY_FRAGMENT} from '../app/lib/fragments.js';
-
-const cache = new InMemoryCache();
-
-// Fire-and-forget. Deliberately NOT @vercel/functions' waitUntil:
-// Hydrogen registers background promises (cache puts, session work)
-// with it, and in Vercel's runtime a registered promise that never
-// settles holds the response open until the platform timeout —
-// observed as requests hanging with zero bytes sent while the same
-// code answered in ~1s locally. With an in-process InMemoryCache,
-// plain fire-and-forget loses nothing.
-function safeWaitUntil(promise: Promise<unknown>) {
-  Promise.resolve(promise).catch(() => {});
-}
+import serverHandler from '../dist/server/index.js';
 
 function getEnv() {
   return {
@@ -58,22 +44,15 @@ function getEnv() {
     PRIVATE_STOREFRONT_API_TOKEN: process.env.PRIVATE_STOREFRONT_API_TOKEN,
     PUBLIC_CHECKOUT_DOMAIN: process.env.PUBLIC_CHECKOUT_DOMAIN,
     PUBLIC_STOREFRONT_ID: process.env.PUBLIC_STOREFRONT_ID,
+    PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID:
+      process.env.PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID,
     SHOP_ID: process.env.SHOP_ID,
   };
 }
 
-function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
-  return Promise.race([
-    p,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`${label}: timeout ${ms}ms`)), ms),
-    ),
-  ]);
-}
-
-async function appHandler(request: Request): Promise<Response> {
+async function appHandler(request) {
   const t0 = Date.now();
-  const mark = (phase: string) =>
+  const mark = (phase) =>
     console.log(`[wra-handler] ${phase} +${Date.now() - t0}ms`);
   try {
     mark('enter');
@@ -82,59 +61,23 @@ async function appHandler(request: Request): Promise<Response> {
       throw new Error('SESSION_SECRET environment variable is not set');
     }
 
-    const session = await withTimeout(
-      AppSession.init(request, [env.SESSION_SECRET]),
-      10_000,
-      'session',
-    );
-    mark('session');
-
-    const hydrogenContext = createHydrogenContext({
-      env,
-      request,
-      cache,
+    const executionContext = {
       waitUntil: safeWaitUntil,
-      session,
-      i18n: {language: 'EN', country: 'US'},
-      cart: {
-        queryFragment: CART_QUERY_FRAGMENT,
-      },
-    });
-
+      passThroughOnException() {},
+    };
     mark('context');
-
-    const handleRequest = createRequestHandler({
-      build: serverBuild,
-      mode: process.env.NODE_ENV,
-      getLoadContext: () => hydrogenContext,
-    });
 
     // Watchdog: if anything upstream stalls (observed: requests hanging
     // to the platform timeout with zero bytes sent), fail visibly with
     // our own 500 instead of a platform 504 so the phase logs show
     // exactly where it stopped.
     const response = await Promise.race([
-      handleRequest(request),
-      new Promise<never>((_, reject) =>
+      serverHandler.fetch(request, env, executionContext),
+      new Promise((_, reject) =>
         setTimeout(() => reject(new Error('handler watchdog: 25s')), 25_000),
       ),
     ]);
     mark('handled');
-
-    if (hydrogenContext.session.isPending) {
-      response.headers.set(
-        'Set-Cookie',
-        await hydrogenContext.session.commit(),
-      );
-    }
-
-    if (response.status === 404) {
-      return storefrontRedirect({
-        request,
-        response,
-        storefront: hydrogenContext.storefront,
-      });
-    }
 
     return response;
   } catch (error) {
@@ -174,25 +117,12 @@ async function appHandler(request: Request): Promise<Response> {
  * whichever way the runtime invokes the function.
  */
 
-type NodeReq = {
-  url?: string;
-  method?: string;
-  headers?: Record<string, string | string[] | undefined>;
-  [key: string]: unknown;
-};
-
-type NodeRes = {
-  statusCode: number;
-  setHeader(name: string, value: string | string[]): void;
-  end(data?: unknown): void;
-};
-
-function isFetchRequest(value: unknown): value is Request {
+function isFetchRequest(value) {
   if (typeof Request !== 'undefined' && value instanceof Request) {
     return true;
   }
   // Duck-type fallback for cross-realm Request objects.
-  const candidate = value as Request;
+  const candidate = value;
   return (
     typeof candidate?.url === 'string' &&
     /^https?:\/\//.test(candidate.url) &&
@@ -200,9 +130,7 @@ function isFetchRequest(value: unknown): value is Request {
   );
 }
 
-function nodeHeadersToFetchHeaders(
-  nodeHeaders: Record<string, string | string[] | undefined>,
-): Headers {
+function nodeHeadersToFetchHeaders(nodeHeaders) {
   const headers = new Headers();
   for (const [name, value] of Object.entries(nodeHeaders ?? {})) {
     if (value === undefined) continue;
@@ -215,17 +143,17 @@ function nodeHeadersToFetchHeaders(
   return headers;
 }
 
-async function readNodeBody(req: NodeReq): Promise<Buffer | undefined> {
+async function readNodeBody(req) {
   const method = (req.method ?? 'GET').toUpperCase();
   if (method === 'GET' || method === 'HEAD') return undefined;
-  const chunks: Buffer[] = [];
-  for await (const chunk of req as AsyncIterable<Buffer | string>) {
+  const chunks = [];
+  for await (const chunk of req) {
     chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
   }
   return chunks.length ? Buffer.concat(chunks) : undefined;
 }
 
-async function toFetchRequest(req: NodeReq): Promise<Request> {
+async function toFetchRequest(req) {
   const headers = nodeHeadersToFetchHeaders(req.headers ?? {});
   const proto = headers.get('x-forwarded-proto') ?? 'https';
   const host =
@@ -240,10 +168,7 @@ async function toFetchRequest(req: NodeReq): Promise<Request> {
   });
 }
 
-async function writeFetchResponse(
-  res: NodeRes,
-  response: Response,
-): Promise<void> {
+async function writeFetchResponse(res, response) {
   res.statusCode = response.status;
   response.headers.forEach((value, name) => {
     if (name.toLowerCase() === 'set-cookie') return; // handled below
@@ -266,14 +191,11 @@ async function writeFetchResponse(
   res.end(body);
 }
 
-export default async function handler(
-  reqOrRequest: unknown,
-  res?: NodeRes,
-): Promise<Response | undefined> {
+export default async function handler(reqOrRequest, res) {
   const nodeStyle = res !== undefined || !isFetchRequest(reqOrRequest);
   const request = nodeStyle
-    ? await toFetchRequest(reqOrRequest as NodeReq)
-    : (reqOrRequest as Request);
+    ? await toFetchRequest(reqOrRequest)
+    : reqOrRequest;
   const response = await appHandler(request);
   if (nodeStyle && res) {
     await writeFetchResponse(res, response);

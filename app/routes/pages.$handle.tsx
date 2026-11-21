@@ -1,11 +1,13 @@
 import {useLoaderData} from 'react-router';
+import {gql} from '@shopify/hydrogen';
+import {storefrontClientContext} from '~/lib/storefront';
 import type {Route} from './+types/pages.$handle';
 import pageStyles from '~/styles/daylight-pages.css?url';
 
 export function links() { return [{rel: 'stylesheet', href: pageStyles}]; }
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 
-export const meta: Route.MetaFunction = ({data}) => {
+export const meta: Route.MetaFunction = ({loaderData: data}) => {
   const isAboutPage = ['about', 'our-story', 'brand'].includes(
     data?.page.handle?.toLowerCase() ?? '',
   );
@@ -24,7 +26,9 @@ export const meta: Route.MetaFunction = ({data}) => {
 
 export async function loader({context, request, params}: Route.LoaderArgs) {
   if (!params.handle) throw new Response('Page not found', {status: 404});
-  const {page} = await context.storefront.query(PAGE_QUERY, {variables: {handle: params.handle}});
+  const storefrontClient = context.get(storefrontClientContext);
+  const {data} = await storefrontClient.graphql(PAGE_QUERY, {variables: {handle: params.handle}});
+  const page = data?.page;
   if (!page) throw new Response('Page not found', {status: 404});
   redirectIfHandleIsLocalized(request, {handle: params.handle, data: page});
   return {page};
@@ -42,9 +46,9 @@ export default function Page() {
   );
 }
 
-const PAGE_QUERY = `#graphql
+const PAGE_QUERY = gql(`
   query DaylightPage($language: LanguageCode, $country: CountryCode, $handle: String!)
     @inContext(language: $language, country: $country) {
     page(handle: $handle) { handle id title body seo { description title } }
   }
-` as const;
+`);

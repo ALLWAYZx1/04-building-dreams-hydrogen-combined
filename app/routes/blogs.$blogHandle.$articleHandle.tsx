@@ -1,9 +1,11 @@
 import {useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle.$articleHandle';
-import {Image} from '@shopify/hydrogen';
+import {gql} from '@shopify/hydrogen';
+import {storefrontClientContext} from '~/lib/storefront';
+import {ShopifyImage} from '~/components/ShopifyImage';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 
-export const meta: Route.MetaFunction = ({data}) => {
+export const meta: Route.MetaFunction = ({loaderData: data}) => {
   return [{title: `Hydrogen | ${data?.article.title ?? ''} article`}];
 };
 
@@ -28,12 +30,11 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     throw new Response('Not found', {status: 404});
   }
 
-  const [{blog}] = await Promise.all([
-    context.storefront.query(ARTICLE_QUERY, {
-      variables: {blogHandle, articleHandle},
-    }),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
+  const storefrontClient = context.get(storefrontClientContext);
+  const {data} = await storefrontClient.graphql(ARTICLE_QUERY, {
+    variables: {blogHandle, articleHandle},
+  });
+  const blog = data?.blog;
 
   if (!blog?.articleByHandle) {
     throw new Response(null, {status: 404});
@@ -85,7 +86,7 @@ export default function Article() {
         </div>
       </h1>
 
-      {image && <Image data={image} sizes="90vw" loading="eager" />}
+      {image && <ShopifyImage data={image} sizes="90vw" loading="eager" />}
       <div
         dangerouslySetInnerHTML={{__html: contentHtml}}
         className="article"
@@ -95,7 +96,7 @@ export default function Article() {
 }
 
 // NOTE: https://shopify.dev/docs/api/storefront/latest/objects/blog#field-blog-articlebyhandle
-const ARTICLE_QUERY = `#graphql
+const ARTICLE_QUERY = gql(`
   query Article(
     $articleHandle: String!
     $blogHandle: String!
@@ -126,4 +127,4 @@ const ARTICLE_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);

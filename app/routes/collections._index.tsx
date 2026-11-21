@@ -1,8 +1,10 @@
 import {useLoaderData, Link} from 'react-router';
 import type {Route} from './+types/collections._index';
-import {getPaginationVariables, Image} from '@shopify/hydrogen';
-import type {CollectionFragment} from 'storefrontapi.generated';
+import {gql, type StorefrontApi} from '@shopify/hydrogen';
+import {getPaginationVariables} from '~/lib/pagination';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
+import {ShopifyImage} from '~/components/ShopifyImage';
+import {storefrontClientContext} from '~/lib/storefront';
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -30,18 +32,19 @@ export async function loader(args: Route.LoaderArgs) {
  * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
  */
 async function loadCriticalData({context, request}: Route.LoaderArgs) {
+  const storefrontClient = context.get(storefrontClientContext);
   const paginationVariables = getPaginationVariables(request, {
     pageBy: 24,
   });
 
-  const [{collections}] = await Promise.all([
-    context.storefront.query(COLLECTIONS_QUERY, {
+  const [result] = await Promise.all([
+    storefrontClient.graphql(COLLECTIONS_QUERY, {
       variables: paginationVariables,
     }),
     // Add other queries here, so that they are loaded in parallel
   ]);
 
-  return {collections};
+  return {collections: result.data?.collections};
 }
 
 /**
@@ -55,6 +58,8 @@ function loadDeferredData({context}: Route.LoaderArgs) {
 
 export default function Collections() {
   const {collections} = useLoaderData<typeof loader>();
+
+  if (!collections) return null;
 
   return (
     <div className="collections">
@@ -100,7 +105,7 @@ function CollectionItem({
       prefetch="intent"
     >
       {tileImage ? (
-        <Image
+        <ShopifyImage
           alt={tileImage.altText || collection.title}
           aspectRatio="4/5"
           data={tileImage}
@@ -117,30 +122,7 @@ function CollectionItem({
   );
 }
 
-const COLLECTIONS_QUERY = `#graphql
-  fragment Collection on Collection {
-    id
-    title
-    handle
-    image {
-      id
-      url
-      altText
-      width
-      height
-    }
-    products(first: 1) {
-      nodes {
-        featuredImage {
-          id
-          url
-          altText
-          width
-          height
-        }
-      }
-    }
-  }
+const COLLECTIONS_QUERY = gql(`
   query StoreCollections(
     $country: CountryCode
     $endCursor: String
@@ -156,7 +138,27 @@ const COLLECTIONS_QUERY = `#graphql
       after: $endCursor
     ) {
       nodes {
-        ...Collection
+        id
+        title
+        handle
+        image {
+          id
+          url
+          altText
+          width
+          height
+        }
+        products(first: 1) {
+          nodes {
+            featuredImage {
+              id
+              url
+              altText
+              width
+              height
+            }
+          }
+        }
       }
       pageInfo {
         hasNextPage
@@ -166,4 +168,7 @@ const COLLECTIONS_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);
+
+export type CollectionFragment =
+  StorefrontApi.ResultOf<typeof COLLECTIONS_QUERY>['collections']['nodes'][number];

@@ -1,14 +1,16 @@
 import {useLoaderData} from 'react-router';
 import type {Route} from './+types/collections.new-arrivals';
-import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
+import {gql, type StorefrontApi} from '@shopify/hydrogen';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {ProductItem} from '~/components/ProductItem';
+import {CollectionViewedTracker} from '~/components/AnalyticsTrackers';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
-import type {ProductItemFragment} from 'storefrontapi.generated';
+import {getPaginationVariables} from '~/lib/pagination';
+import {storefrontClientContext} from '~/lib/storefront';
 
 const NEW_ARRIVALS_HANDLE = 'new-arrivals';
 
-export const meta: Route.MetaFunction = ({data}) => [
+export const meta: Route.MetaFunction = ({loaderData: data}) => [
   {title: 'New Arrivals | We Rise Above'},
   {
     name: 'description',
@@ -20,12 +22,14 @@ export const meta: Route.MetaFunction = ({data}) => [
 
 export async function loader({context, request}: Route.LoaderArgs) {
   const paginationVariables = getPaginationVariables(request, {pageBy: 8});
-  const {collection} = await context.storefront.query(NEW_ARRIVALS_QUERY, {
+  const storefrontClient = context.get(storefrontClientContext);
+  const {data} = await storefrontClient.graphql(NEW_ARRIVALS_QUERY, {
     variables: {
       handle: NEW_ARRIVALS_HANDLE,
       ...paginationVariables,
     },
   });
+  const collection = data?.collection;
 
   if (!collection) {
     throw new Response('New Arrivals collection not found', {status: 404});
@@ -52,7 +56,7 @@ export default function NewArrivals() {
       {collection.description ? (
         <p className="collection-description">{collection.description}</p>
       ) : null}
-      <PaginatedResourceSection<ProductItemFragment>
+      <PaginatedResourceSection<NewArrivalsItemFragment>
         connection={collection.products}
         resourcesClassName="products-grid"
       >
@@ -64,56 +68,14 @@ export default function NewArrivals() {
           />
         )}
       </PaginatedResourceSection>
-      <Analytics.CollectionView
-        data={{
-          collection: {
-            id: collection.id,
-            handle: collection.handle,
-          },
-        }}
+      <CollectionViewedTracker
+        collection={{id: collection.id, handle: collection.handle}}
       />
     </div>
   );
 }
 
-const PRODUCT_ITEM_FRAGMENT = `#graphql
-  fragment MoneyNewArrivalItem on MoneyV2 {
-    amount
-    currencyCode
-  }
-  fragment ProductItem on Product {
-    id
-    handle
-    title
-    featuredImage {
-      id
-      altText
-      url
-      width
-      height
-    }
-    images(first: 12) {
-      nodes {
-        id
-        altText
-        url
-        width
-        height
-      }
-    }
-    priceRange {
-      minVariantPrice {
-        ...MoneyNewArrivalItem
-      }
-      maxVariantPrice {
-        ...MoneyNewArrivalItem
-      }
-    }
-  }
-` as const;
-
-const NEW_ARRIVALS_QUERY = `#graphql
-  ${PRODUCT_ITEM_FRAGMENT}
+const NEW_ARRIVALS_QUERY = gql(`
   query NewArrivals(
     $handle: String!
     $country: CountryCode
@@ -135,15 +97,47 @@ const NEW_ARRIVALS_QUERY = `#graphql
         after: $endCursor
       ) {
         nodes {
-          ...ProductItem
+          id
+          handle
+          title
+          featuredImage {
+            id
+            altText
+            url
+            width
+            height
+          }
+          images(first: 12) {
+            nodes {
+              id
+              altText
+              url
+              width
+              height
+            }
+          }
+          priceRange {
+            minVariantPrice {
+              amount
+              currencyCode
+            }
+            maxVariantPrice {
+              amount
+              currencyCode
+            }
+          }
         }
         pageInfo {
           hasPreviousPage
           hasNextPage
-          startCursor
           endCursor
+          startCursor
         }
       }
     }
   }
-` as const;
+`);
+
+export type NewArrivalsItemFragment = NonNullable<
+  StorefrontApi.ResultOf<typeof NEW_ARRIVALS_QUERY>['collection']
+>['products']['nodes'][number];

@@ -1,6 +1,10 @@
 import {useLoaderData, Link} from 'react-router';
 import type {Route} from './+types/policies._index';
-import type {PoliciesQuery, PolicyItemFragment} from 'storefrontapi.generated';
+import {gql, type StorefrontApi} from '@shopify/hydrogen';
+import {storefrontClientContext} from '~/lib/storefront';
+
+type PoliciesQuery = StorefrontApi.ResultOf<typeof POLICIES_QUERY>;
+type PolicyItemFragment = NonNullable<PoliciesQuery['shop']['privacyPolicy']>;
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -14,9 +18,10 @@ export const meta: Route.MetaFunction = () => {
 };
 
 export async function loader({context}: Route.LoaderArgs) {
-  const data: PoliciesQuery = await context.storefront.query(POLICIES_QUERY);
+  const storefrontClient = context.get(storefrontClientContext);
+  const {data} = await storefrontClient.graphql(POLICIES_QUERY);
 
-  const shopPolicies = data.shop;
+  const shopPolicies = data?.shop;
   const policies: PolicyItemFragment[] = [
     shopPolicies?.privacyPolicy,
     shopPolicies?.shippingPolicy,
@@ -49,7 +54,7 @@ export default function Policies() {
   );
 }
 
-const POLICIES_QUERY = `#graphql
+const POLICIES_QUERY = gql(`
   fragment PolicyItem on ShopPolicy {
     id
     title
@@ -77,4 +82,4 @@ const POLICIES_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);

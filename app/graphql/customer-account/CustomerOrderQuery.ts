@@ -1,5 +1,11 @@
+import {gql, type CustomerAccountDocument} from '@shopify/hydrogen/customer-account';
+
+type ResultOf<Doc> = Doc extends CustomerAccountDocument<infer Result, never, string>
+  ? Result
+  : never;
+
 // NOTE: https://shopify.dev/docs/api/customer/latest/queries/order
-export const CUSTOMER_ORDER_QUERY = `#graphql
+export const CUSTOMER_ORDER_QUERY = gql(`
   fragment OrderMoney on MoneyV2 {
     amount
     currencyCode
@@ -87,4 +93,9 @@ export const CUSTOMER_ORDER_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);
+
+export type OrderQuery = ResultOf<typeof CUSTOMER_ORDER_QUERY>;
+export type OrderLineItemFullFragment = NonNullable<
+  OrderQuery['order']
+>['lineItems']['nodes'][number];

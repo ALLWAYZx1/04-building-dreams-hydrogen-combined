@@ -1,11 +1,18 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle._index';
-import {Image, getPaginationVariables} from '@shopify/hydrogen';
-import type {ArticleItemFragment} from 'storefrontapi.generated';
+import {gql, type StorefrontApi} from '@shopify/hydrogen';
+import {getPaginationVariables} from '~/lib/pagination';
+import {storefrontClientContext} from '~/lib/storefront';
+import {ShopifyImage} from '~/components/ShopifyImage';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 
-export const meta: Route.MetaFunction = ({data}) => {
+type BlogQuery = StorefrontApi.ResultOf<typeof BLOGS_QUERY>;
+type ArticleItemFragment = NonNullable<
+  BlogQuery['blog']
+>['articles']['nodes'][number];
+
+export const meta: Route.MetaFunction = ({loaderData: data}) => {
   return [{title: `Hydrogen | ${data?.blog.title ?? ''} blog`}];
 };
 
@@ -32,15 +39,14 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     throw new Response(`blog not found`, {status: 404});
   }
 
-  const [{blog}] = await Promise.all([
-    context.storefront.query(BLOGS_QUERY, {
-      variables: {
-        blogHandle: params.blogHandle,
-        ...paginationVariables,
-      },
-    }),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
+  const storefrontClient = context.get(storefrontClientContext);
+  const {data} = await storefrontClient.graphql(BLOGS_QUERY, {
+    variables: {
+      blogHandle: params.blogHandle,
+      ...paginationVariables,
+    },
+  });
+  const blog = data?.blog;
 
   if (!blog?.articles) {
     throw new Response('Not found', {status: 404});
@@ -99,7 +105,7 @@ function ArticleItem({
       <Link to={`/blogs/${article.blog.handle}/${article.handle}`}>
         {article.image && (
           <div className="blog-article-image">
-            <Image
+            <ShopifyImage
               alt={article.image.altText || article.title}
               aspectRatio="3/2"
               data={article.image}
@@ -116,7 +122,7 @@ function ArticleItem({
 }
 
 // NOTE: https://shopify.dev/docs/api/storefront/latest/objects/blog
-const BLOGS_QUERY = `#graphql
+const BLOGS_QUERY = gql(`
   query Blog(
     $language: LanguageCode
     $blogHandle: String!
@@ -172,4 +178,4 @@ const BLOGS_QUERY = `#graphql
       handle
     }
   }
-` as const;
+`);
