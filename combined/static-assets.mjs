@@ -54,10 +54,11 @@ export async function serveStaticAsset(request, response, {clientDir = CLIENT_DI
     body = await readFile(filePath);
   } catch (error) {
     if (error?.code === 'ENOENT' || error?.code === 'EISDIR' || error?.code === 'ENOTDIR') {
-      response.statusCode = 404;
-      response.setHeader('Cache-Control', 'no-store');
-      response.end('Not Found');
-      return true;
+      // No file by that name in the client build — fall through to the app
+      // handler instead of answering 404 here. React Router serves
+      // extensioned resource routes (e.g. /robots.txt, /sitemap.xml) from
+      // the server build, so a missing file on disk is not a 404 by itself.
+      return false;
     }
     throw error;
   }
