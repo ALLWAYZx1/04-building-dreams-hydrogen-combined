@@ -1,60 +1,63 @@
-# Deployment — We Rise Above Hydrogen on Vercel
+# Deployment — Building Dreams (Render)
 
-This branch (`deploy/vercel-node`) runs the Hydrogen storefront on Vercel's
-Node runtime instead of Shopify Oxygen.
+_This file previously documented "We Rise Above Hydrogen on Vercel" — a
+different project. It was rewritten on 2026-11-26 to describe how Building
+Dreams actually deploys. The state below was verified in the 2026-11-26
+discovery pass._
 
-## Why
+## What runs in production
 
-The original build targets Oxygen (workerd). Vercel ingested that worker
-bundle as an Edge Function and failed with
-`NOW_SANDBOX_WORKER_EDGE_FUNCTION_UNSUPPORTED_MODULES` — a runtime/target
-mismatch, not a Node-version or lockfile problem.
+- **Platform:** Render — service `building-dreams`, free plan, Oregon region.
+- **Source:** this repo (`04-building-dreams-hydrogen-combined`), branch `main`.
+- **Root directory:** `combined/` — Render builds and serves the mission app
+  in `combined/`, NOT the repo root.
+- **Build command:** `npm install && npm run build`
+- **Start command:** `npm start`
+- **Auto-deploy:** on — every merge to `main` triggers a production deploy
+  of `combined/`.
+- **Health check:** none configured on the service.
 
-## Second fault found (2026-10-21)
+## Production URLs
 
-The Vercel project also carried a custom **Install Command** override:
-`base64 -d wra-source.tar.gz.b64 > /tmp/wra-source.tar.gz && tar -xzf ...`
-That file does not exist in this repo, so every deployment failed in
-seconds at the install step, regardless of source. The override was
-cleared (Install Command reset to default) on 2026-10-21. Do not set a
-custom install command on this project.
+- https://building-dreams-tof4.onrender.com
+- https://www.buildingdreams.life (custom domain served by the Render service)
+- The apex `buildingdreams.life` 301-redirects to the `www` host through the
+  old Railway-side redirector (see "Railway" below).
 
-## Third fault found (2026-10-21) — fix/vercel-handler-bundle
+## The other tree in this repo — read before deploying anything
 
-With the handler exported correctly, the deployed function still died:
-`ERR_MODULE_NOT_FOUND: Cannot find module '/var/task/app/lib/session'`.
-Vercel's Node runtime cannot resolve the handler's local TypeScript
-source imports (`../app/lib/session`, `../app/lib/fragments`) — they
-were never emitted into the function package. Fix: the deployed entry
-is now a bundled file. `scripts/build-vercel-handler.mjs` (esbuild)
-bundles `api/index.ts` into `api/handler.js`, inlining all local
-files; npm packages and `../dist/server/index.js` stay external.
-The generated `api/handler.js` is committed, and `vercel.json` routes
-all traffic to `/api/handler`. (First attempt generated it during the
-Vercel build instead — that deployment errored instantly, before the
-build stage; a committed bundle removes the ordering question.)
-`api/index.ts` remains the source of truth: after editing it, run
-`npm run build:handler` and commit the regenerated `api/handler.js`.
+The repo root is a separate fleet-stack Hydrogen *storefront* app (account /
+cart / products routes). It is **not** what production serves.
 
-## What changed
+- The GitHub Oxygen workflow in this repo is manual-only
+  (`workflow_dispatch`, requires `confirm_production = yes` on `main`) and
+  builds the **root** tree. Dispatching it would publish the storefront
+  skeleton to Oxygen — it would not update the mission site.
+- Any fix or feature meant for the live site must land in `combined/`.
+  Work merged into the root tree is invisible in production — but it still
+  triggers a Render rebuild of `combined/` via auto-deploy.
 
-- `vite.config.ts` — removed the `@shopify/mini-oxygen` `oxygen()` plugin.
-- `app/entry.server.tsx` — rewritten for Node (`renderToPipeableStream`).
-- `api/index.ts` — Vercel Node function entry; serves the React Router
-  server build from `dist/server/index.js`.
-- `vercel.json` — build `npm run build`, output `dist/client`, all routes
-  rewritten to `/api/index`.
-- `server.ts` (Oxygen entry) is unused on this branch.
+## Companion chat (OPENAI_API_KEY)
 
-## Required Vercel env vars (values live in Vercel, never in the repo)
+- The companion at `/prezzure-ai` talks to `POST /api/chat`, which requires
+  `OPENAI_API_KEY` set in the Render service's **Environment** settings.
+- The value is set by ALLWAYZ only. Never commit it, never put it in this
+  repo, and never paste it into chat or docs.
+- Without the key, the chat returns its designed crisis fallback (call or
+  text 988, call 911 for immediate danger, human contact
+  Buildingdreams@weriseabove.life). That fallback is the safety layer
+  working as designed — it is not an outage of the crisis surface.
 
-- `PUBLIC_STORE_DOMAIN` — `2xum4y-vk.myshopify.com`
-- `PUBLIC_STOREFRONT_API_TOKEN`
-- `PRIVATE_STOREFRONT_API_TOKEN`
-- `SESSION_SECRET` — rotate before production launch.
+## Railway
+
+- Railway is retained as a **rollback** until after 2026-12-11.
+- The apex → www redirect currently runs on the Railway side. Do not retire
+  Railway without moving the apex redirect first, or the apex domain breaks
+  while `www` keeps working.
 
 ## Rules
 
-- Preview deployments only until verified. Do NOT point
-  `weriseabove.life` at this project until a preview build passes
-  page, product, cart, and checkout-handoff checks.
+- Merges to `main` are production deploys (auto-deploy is on). Treat them
+  that way.
+- Deploys, DNS changes, and environment-variable changes are ALLWAYZ's
+  actions.
