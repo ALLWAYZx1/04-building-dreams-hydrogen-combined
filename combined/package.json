@@ -26,6 +26,7 @@
     "dev": "react-router dev --port 3100",
     "preview": "react-router build && vite preview --port 3100",
     "start": "node server.mjs",
+    "start:node": "node server.mjs",
     "typecheck": "react-router typegen && tsc --noEmit",
     "test": "node --test tests/*.test.mjs"
   },
