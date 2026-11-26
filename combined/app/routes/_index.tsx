@@ -38,13 +38,24 @@ const BD_TG = 'https://t.me/share/url?url=' + encodeURIComponent(BD_URL) + '&tex
 const BD_SUPPORT = 'mailto:Buildingdreams@weriseabove.life?subject=' + encodeURIComponent('Support Building Dreams');
 
 function ShareRow({className}: {className?: string}) {
-  const copyLink = () => {
-    if (typeof navigator !== 'undefined') {
-      if (navigator.share) {
-        void navigator.share({title: 'Building Dreams', text: BD_TEXT, url: BD_URL}).catch(() => undefined);
+  const copyLink = async () => {
+    if (typeof navigator === 'undefined') return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(BD_URL);
         return;
       }
-      if (navigator.clipboard) void navigator.clipboard.writeText(BD_URL).catch(() => undefined);
+      const field = document.createElement('textarea');
+      field.value = BD_URL;
+      field.setAttribute('readonly', '');
+      field.style.position = 'absolute';
+      field.style.left = '-9999px';
+      document.body.appendChild(field);
+      field.select();
+      document.execCommand('copy');
+      field.remove();
+    } catch {
+      // The other share destinations remain available if clipboard access is blocked.
     }
   };
   return (
@@ -116,17 +127,23 @@ export default function Index() {
             <small>STRUCTURE · DIGNITY · OPPORTUNITY</small>
           </span>
         </a>
-        <nav className="bd-nav" aria-label="Main navigation"><a href="/original">Original site</a>
+        <nav className="bd-nav" aria-label="Main navigation">
           <a href="#why">Why we exist</a>
           <a href="#program">The program</a>
           <a href="#pilot">The pilot</a>
-          <a className="bd-nav-cta" href="/prezzure">
+          <a className="bd-nav-cta" href="/prezzure-ai">
             Meet PREZZURE <span aria-hidden="true">↗</span>
           </a>
         </nav>
       </header>
 
       <section className="bd-hero" aria-labelledby="bd-hero-title">
+        <figure className="bd-hero-media">
+          <img
+            src="/images/building-dreams-golden-city.webp"
+            alt="Building Dreams — a golden futuristic city. Reprogramming the new world."
+          />
+        </figure>
         <div className="bd-hero-copy">
           <p className="bd-eyebrow">
             <span className="bd-eyebrow-line" /> A community program built on possibility
@@ -144,7 +161,7 @@ export default function Index() {
             <a className="bd-button bd-button-support" href={BD_SUPPORT}>
               Support the build
             </a>
-            <a className="bd-text-link" href="/prezzure">
+            <a className="bd-text-link" href="/prezzure-ai">
               See the PREZZURE companion <span aria-hidden="true">↗</span>
             </a>
           </div>
@@ -207,9 +224,9 @@ export default function Index() {
             <span className="bd-tier-kicker">First door — open to anyone</span>
             <h3>The front door is for everybody</h3>
             <p>
-              Resources, guidance, and the PREZZURE companion are open to anyone, from home, on your own device. No sign-in, no gate, nothing to prove. You do not have to hit bottom to deserve a clearer next step.
+              The digital companion and practical guidance are open to anyone, from home, on your own device. No sign-in, no gate, nothing to prove. You do not have to hit bottom to deserve a clearer next step.
             </p>
-            <a className="bd-text-link" href="/prezzure">
+            <a className="bd-text-link" href="/prezzure-ai">
               Meet the companion <span aria-hidden="true">↗</span>
             </a>
           </article>
@@ -338,7 +355,7 @@ export default function Index() {
             <p>
               The next step is to listen locally, form trusted partnerships, shape a manageable pilot, and learn from the people the program is meant to serve. The plan should grow from real community needs, not assumptions.
             </p>
-            <a className="bd-button bd-button-light" href="/prezzure">
+            <a className="bd-button bd-button-light" href="/prezzure-ai">
               Explore the PREZZURE companion <span aria-hidden="true">↗</span>
             </a>
           </div>
@@ -392,7 +409,7 @@ export default function Index() {
             <a href="https://www.instagram.com/allwayzinthemixx" target="_blank" rel="noreferrer">Instagram — @allwayzinthemixx</a>
             <a href={BD_SUPPORT}>Support the build</a>
           </nav>
-          <a className="bd-footer-link" href="/prezzure">
+          <a className="bd-footer-link" href="/prezzure-ai">
             Meet PREZZURE AI ↗
           </a>
         </div>

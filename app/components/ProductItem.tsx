@@ -1,18 +1,17 @@
 import {Link} from 'react-router';
-import {Image, Money} from '@shopify/hydrogen';
-import type {
-  ProductItemFragment,
-  CollectionItemFragment,
-  RecommendedProductFragment,
-} from 'storefrontapi.generated';
+import {Money} from '~/components/Money';
+import {ShopifyImage} from '~/components/ShopifyImage';
+import type {ProductItemFragment} from '~/routes/collections.$handle';
+import type {CollectionItemFragment} from '~/routes/collections.all';
+import type {NewArrivalsItemFragment} from '~/routes/collections.new-arrivals';
 import {useVariantUrl} from '~/lib/variants';
 
 type CardImage = {
-  id?: string;
+  id?: string | null;
   url: string;
-  altText?: string;
-  width?: number;
-  height?: number;
+  altText?: string | null;
+  width?: number | null;
+  height?: number | null;
 };
 
 /**
@@ -48,18 +47,12 @@ export function ProductItem({
   product:
     | CollectionItemFragment
     | ProductItemFragment
-    | RecommendedProductFragment;
+    | NewArrivalsItemFragment;
   loading?: 'eager' | 'lazy';
 }) {
   const variantUrl = useVariantUrl(product.handle);
   const image = product.featuredImage;
-  // `images` is fetched by the ProductItem / CollectionItem /
-  // RecommendedProduct fragments; the generated types catch up on the
-  // next codegen run, so read it through a structural cast until then.
-  const images = (
-    product as unknown as {images?: {nodes?: CardImage[]} | null}
-  ).images?.nodes;
-  const backImage = findBackImage(images, image?.url);
+  const backImage = findBackImage(product.images?.nodes, image?.url);
   return (
     <Link
       className="product-item"
@@ -69,7 +62,7 @@ export function ProductItem({
     >
       {image && (
         <span className="product-item-media">
-          <Image
+          <ShopifyImage
             alt={image.altText || product.title}
             aspectRatio="4/5"
             data={image}
@@ -77,7 +70,7 @@ export function ProductItem({
             sizes="(min-width: 700px) 25vw, 50vw"
           />
           {backImage && (
-            <Image
+            <ShopifyImage
               alt={backImage.altText || `${product.title} — back`}
               aspectRatio="4/5"
               className="product-item-img--back"

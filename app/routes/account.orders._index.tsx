@@ -6,11 +6,10 @@ import {
 } from 'react-router';
 import type {Route} from './+types/account.orders._index';
 import {useRef} from 'react';
-import {
-  Money,
-  getPaginationVariables,
-  flattenConnection,
-} from '@shopify/hydrogen';
+import {flattenConnection} from '@shopify/hydrogen';
+import {getPaginationVariables} from '~/lib/pagination';
+import {Money} from '~/components/Money';
+import {requireCustomerAccount} from '~/lib/customer-account';
 import {
   buildOrderSearchQuery,
   parseOrderFilters,
@@ -21,7 +20,7 @@ import {CUSTOMER_ORDERS_QUERY} from '~/graphql/customer-account/CustomerOrdersQu
 import type {
   CustomerOrdersFragment,
   OrderItemFragment,
-} from 'customer-accountapi.generated';
+} from '~/graphql/customer-account/CustomerOrdersQuery';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 
 type OrdersLoaderData = {
@@ -34,7 +33,6 @@ export const meta: Route.MetaFunction = () => {
 };
 
 export async function loader({request, context}: Route.LoaderArgs) {
-  const {customerAccount} = context;
   const paginationVariables = getPaginationVariables(request, {
     pageBy: 20,
   });
@@ -43,11 +41,15 @@ export async function loader({request, context}: Route.LoaderArgs) {
   const filters = parseOrderFilters(url.searchParams);
   const query = buildOrderSearchQuery(filters);
 
-  const {data, errors} = await customerAccount.query(CUSTOMER_ORDERS_QUERY, {
+  const {client, accessToken} = await requireCustomerAccount(
+    context,
+    url.pathname + url.search,
+  );
+  const {data, errors} = await client.graphql(CUSTOMER_ORDERS_QUERY, {
+    accessToken,
     variables: {
       ...paginationVariables,
       query,
-      language: customerAccount.i18n.language,
     },
   });
 

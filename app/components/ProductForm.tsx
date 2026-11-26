@@ -1,26 +1,31 @@
-import {Link, useNavigate} from 'react-router';
-import {type MappedProductOptions} from '@shopify/hydrogen';
-import type {
-  Maybe,
-  ProductOptionValueSwatch,
-} from '@shopify/hydrogen/storefront-api-types';
+import {Link, useLocation} from 'react-router';
+import {type MouseEvent, useMemo} from 'react';
 import {AddToCartButton} from './AddToCartButton';
 import {useAside} from './Aside';
-import type {ProductFragment} from 'storefrontapi.generated';
+import {
+  useProduct,
+  useProductForm,
+  type DaylightProduct,
+} from '~/lib/product';
+import {variantUrl} from '~/lib/variants';
 
 export function ProductForm({
-  productOptions,
-  selectedVariant,
+  product,
   quantity = 1,
   onQuantityChange,
 }: {
-  productOptions: MappedProductOptions[];
-  selectedVariant: ProductFragment['selectedOrFirstAvailableVariant'];
+  product: DaylightProduct;
   quantity?: number;
   onQuantityChange?: (quantity: number) => void;
 }) {
-  const navigate = useNavigate();
   const {open} = useAside();
+  const location = useLocation();
+  const baseParams = useMemo(
+    () => new URLSearchParams(location.search),
+    [location.search],
+  );
+  const {selectedVariant} = useProduct();
+  const {options, register} = useProductForm();
   // Buy Now rides Shopify's cart permalink route (/cart/<id>:<qty>), which
   // builds a cart from the selected variant and redirects straight to
   // checkout. The variant id arrives as a gid; the permalink wants the
@@ -28,62 +33,100 @@ export function ProductForm({
   const buyNowVariantId = selectedVariant?.id?.split('/').pop();
   return (
     <div className="product-form daylight-product-form">
-      {productOptions.map((option) => {
-        if (option.optionValues.length === 1) return null;
+      {options.map((option) => {
+        if (option.values.length <= 1) return null;
         return (
           <fieldset className="product-options" key={option.name}>
             <legend>{option.name}</legend>
             <div className="product-options-grid">
-              {option.optionValues.map((value) => {
-                const {
-                  name,
-                  handle,
-                  variantUriQuery,
-                  selected,
-                  available,
-                  exists,
-                  isDifferentProduct,
-                  swatch,
-                } = value;
+              {option.values.map((value) => {
                 const style = {
-                  border: selected
+                  border: value.selected
                     ? '1px solid var(--wra-gold)'
                     : '1px solid var(--wra-border)',
-                  opacity: available ? 1 : 0.4,
+                  opacity: value.available ? 1 : 0.4,
                 };
-                if (isDifferentProduct)
+                const href = variantUrl(
+                  product,
+                  value.selectedOptions,
+                  value.handle,
+                  baseParams,
+                );
+                if (value.handle !== product.handle) {
+                  // Combined-listing value: it belongs to another product.
                   return (
                     <Link
                       className="product-options-item"
-                      key={option.name + name}
+                      key={option.name + value.name}
                       prefetch="intent"
                       preventScrollReset
                       replace
-                      to={`/products/${handle}?${variantUriQuery}`}
+                      to={href}
                       style={style}
-                      aria-current={selected ? 'true' : undefined}
+                      aria-current={value.selected ? 'true' : undefined}
                     >
-                      <ProductOptionSwatch swatch={swatch} name={name} />
+                      <ProductOptionSwatch
+                        swatch={value.swatch}
+                        name={value.name}
+                      />
                     </Link>
                   );
+                }
+                if (!value.exists) {
+                  return (
+                    <button
+                      type="button"
+                      className="product-options-item"
+                      key={option.name + value.name}
+                      style={style}
+                      disabled
+                      aria-pressed={value.selected}
+                    >
+                      <ProductOptionSwatch
+                        swatch={value.swatch}
+                        name={value.name}
+                      />
+                    </button>
+                  );
+                }
+                const registered = register('optionValue', {
+                  optionName: option.name,
+                  value: value.name,
+                });
+                // The link keeps no-JS navigation working; a plain primary
+                // click is intercepted so the product store updates in
+                // place and the provider's onSelect syncs the URL.
+                const onSelect = (event: MouseEvent<HTMLAnchorElement>) => {
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.altKey ||
+                    event.ctrlKey ||
+                    event.shiftKey
+                  ) {
+                    return;
+                  }
+                  event.preventDefault();
+                  registered.onClick();
+                };
                 return (
-                  <button
-                    type="button"
+                  <Link
                     className="product-options-item"
-                    key={option.name + name}
+                    key={option.name + value.name}
+                    prefetch="intent"
+                    preventScrollReset
+                    replace
+                    to={href}
                     style={style}
-                    disabled={!exists}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      if (!selected)
-                        void navigate(`?${variantUriQuery}`, {
-                          replace: true,
-                          preventScrollReset: true,
-                        });
-                    }}
+                    aria-current={value.selected ? 'true' : undefined}
+                    onClick={onSelect}
                   >
-                    <ProductOptionSwatch swatch={swatch} name={name} />
-                  </button>
+                    <ProductOptionSwatch
+                      swatch={value.swatch}
+                      name={value.name}
+                    />
+                  </Link>
                 );
               })}
             </div>
@@ -121,7 +164,7 @@ export function ProductForm({
         onClick={() => open('cart')}
         lines={
           selectedVariant
-            ? [{merchandiseId: selectedVariant.id, quantity, selectedVariant}]
+            ? [{merchandiseId: selectedVariant.id, quantity}]
             : []
         }
       >
@@ -139,11 +182,19 @@ export function ProductForm({
   );
 }
 
+// The product query's swatch selection, structurally. (The full
+// ProductOptionValueSwatch type expects the complete media image type;
+// the query selects only the preview URL the swatch renders.)
+type ProductSwatch = {
+  color?: string | null;
+  image?: {previewImage?: {url: string} | null} | null;
+} | null;
+
 function ProductOptionSwatch({
   swatch,
   name,
 }: {
-  swatch?: Maybe<ProductOptionValueSwatch> | undefined;
+  swatch?: ProductSwatch | undefined;
   name: string;
 }) {
   const image = swatch?.image?.previewImage?.url;

@@ -1,5 +1,11 @@
+import {gql, type CustomerAccountDocument} from '@shopify/hydrogen/customer-account';
+
+type ResultOf<Doc> = Doc extends CustomerAccountDocument<infer Result, never, string>
+  ? Result
+  : never;
+
 // NOTE: https://shopify.dev/docs/api/customer/latest/objects/Order
-export const ORDER_ITEM_FRAGMENT = `#graphql
+export const CUSTOMER_ORDERS_QUERY = gql(`
   fragment OrderItem on Order {
     totalPrice {
       amount
@@ -17,10 +23,6 @@ export const ORDER_ITEM_FRAGMENT = `#graphql
     confirmationNumber
     processedAt
   }
-` as const;
-
-// NOTE: https://shopify.dev/docs/api/customer/latest/objects/Customer
-export const CUSTOMER_ORDERS_FRAGMENT = `#graphql
   fragment CustomerOrders on Customer {
     orders(
       sortKey: PROCESSED_AT,
@@ -42,12 +44,6 @@ export const CUSTOMER_ORDERS_FRAGMENT = `#graphql
       }
     }
   }
-  ${ORDER_ITEM_FRAGMENT}
-` as const;
-
-// NOTE: https://shopify.dev/docs/api/customer/latest/queries/customer
-export const CUSTOMER_ORDERS_QUERY = `#graphql
-  ${CUSTOMER_ORDERS_FRAGMENT}
   query CustomerOrders(
     $endCursor: String
     $first: Int
@@ -60,4 +56,11 @@ export const CUSTOMER_ORDERS_QUERY = `#graphql
       ...CustomerOrders
     }
   }
-` as const;
+`);
+
+export type CustomerOrdersQuery = ResultOf<typeof CUSTOMER_ORDERS_QUERY>;
+export type CustomerOrdersFragment = NonNullable<
+  CustomerOrdersQuery['customer']
+>;
+export type OrderItemFragment =
+  CustomerOrdersFragment['orders']['nodes'][number];

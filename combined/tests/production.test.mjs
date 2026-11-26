@@ -10,27 +10,54 @@ before(async () => {
 });
 after(async () => {server.closeAllConnections(); await new Promise(resolve => server.close(resolve));});
 for (const [path, expected] of [
-  ['/', 'Building Dreams'], ['/prezzure', '988'],
-  ['/original', 'Building Dreams'], ['/original/prezzure', 'PREZZURE'],
-  ['/prezzure/chat?name=TestBuddy', 'TestBuddy'],
+  ['/', 'Building Dreams'],
+  ['/prezzure-ai', 'PREZZURE AI'],
 ]) test(`SSR ${path} through production Node adapter`, async () => {
   const res = await fetch(base + path);
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/html/);
   assert.ok(res.headers.get('content-security-policy'));
-  assert.ok((await res.text()).includes(expected));
+  const html = await res.text();
+  assert.ok(html.includes(expected));
+  assert.match(html, /Call 911/);
+  assert.match(html, /Call 988/);
+  assert.match(html, /Text 988/);
+  assert.match(html, /Buildingdreams@weriseabove.life/);
 });
 async function chat(body, method = 'POST') {
-  return fetch(base + '/api/chat', {method, headers: {'content-type':'application/json'}, body: JSON.stringify(body)});
+  return fetch(base + '/api/chat', {method, headers: {'content-type':'application/json', 'accept-language':'en-US,en;q=0.9'}, body: JSON.stringify(body)});
 }
-test('mock chat accepts the legacy request shape; never calls a provider', async () => {
+test('legacy companion path redirects to the canonical front door', async () => {
+  const response = await fetch(base + '/prezzure', {redirect: 'manual'});
+  assert.equal(response.status, 308);
+  assert.equal(response.headers.get('location'), '/prezzure-ai');
+});
+test('immigration and documentation details are rejected before provider processing', async () => {
+  const response = await chat({messages: [{role:'user',content:'I am undocumented and need help.'}]});
+  assert.equal(response.status, 400);
+  assert.equal(response.headers.get('x-prezzure-protected-data'), 'rejected');
+  const result = await response.json();
+  assert.doesNotMatch(JSON.stringify(result), /undocumented/);
+  assert.match(result.error, /Buildingdreams@weriseabove.life/);
+});
+test('chat returns an honest unavailable state when the provider key is absent', async () => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
   const res = await chat({messages: [{role:'user',content:'Hello'}], companion:{name:'TestBuddy'}});
-  assert.equal(res.status, 200);
+  if (previousKey !== undefined) process.env.OPENAI_API_KEY = previousKey;
+  assert.equal(res.status, 503);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   const result = await res.json();
-  assert.equal(result.mock, true);
-  assert.match(result.reply, /TestBuddy/);
-  assert.match(result.reply, /mock reply/);
+  assert.match(result.error, /988/);
+  assert.match(result.error, /Buildingdreams@weriseabove.life/);
+});
+test('crisis language short-circuits the provider and removes chat history', async () => {
+  const res = await chat({messages: [{role:'user',content:'I want to kill myself.'}]});
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-prezzure-safety'), 'stop');
+  const result = await res.json();
+  assert.match(result.reply, /988/);
+  assert.match(result.reply, /911/);
 });
 test('invalid messages and malformed JSON return 400, not crashes', async () => {
   for (const body of [null, {}, {messages:[null]}, {messages:[{role:'invalid',content:'hi'}]}]) {
@@ -46,4 +73,5 @@ test('unsupported methods return 405', async () => {
 test('unknown pages return 404 rather than commerce/provider errors', async () => {
   const res = await fetch(base + '/not-a-page');
   assert.equal(res.status, 404);
+  assert.match(await res.text(), /988/);
 });

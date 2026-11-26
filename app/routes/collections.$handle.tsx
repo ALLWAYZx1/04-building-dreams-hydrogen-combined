@@ -1,12 +1,14 @@
 import {redirect, useLoaderData} from 'react-router';
 import type {Route} from './+types/collections.$handle';
-import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
+import {gql, type StorefrontApi} from '@shopify/hydrogen';
+import {getPaginationVariables} from '~/lib/pagination';
+import {CollectionViewedTracker} from '~/components/AnalyticsTrackers';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
+import {storefrontClientContext} from '~/lib/storefront';
 import {ProductItem} from '~/components/ProductItem';
-import type {ProductItemFragment} from 'storefrontapi.generated';
 
-export const meta: Route.MetaFunction = ({data}) => {
+export const meta: Route.MetaFunction = ({loaderData: data}) => {
   return [
     {title: `${data?.collection.title ?? 'Collection'} | We Rise Above`},
     {
@@ -34,7 +36,7 @@ export async function loader(args: Route.LoaderArgs) {
  */
 async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const {handle} = params;
-  const {storefront} = context;
+  const storefrontClient = context.get(storefrontClientContext);
   const paginationVariables = getPaginationVariables(request, {
     pageBy: 8,
   });
@@ -43,12 +45,13 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     throw redirect('/collections');
   }
 
-  const [{collection}] = await Promise.all([
-    storefront.query(COLLECTION_QUERY, {
+  const [result] = await Promise.all([
+    storefrontClient.graphql(COLLECTION_QUERY, {
       variables: {handle, ...paginationVariables},
       // Add other queries here, so that they are loaded in parallel
     }),
   ]);
+  const collection = result.data?.collection;
 
   if (!collection) {
     throw new Response(`Collection ${handle} not found`, {
@@ -94,57 +97,15 @@ export default function Collection() {
           />
         )}
       </PaginatedResourceSection>
-      <Analytics.CollectionView
-        data={{
-          collection: {
-            id: collection.id,
-            handle: collection.handle,
-          },
-        }}
+      <CollectionViewedTracker
+        collection={{id: collection.id, handle: collection.handle}}
       />
     </div>
   );
 }
 
-const PRODUCT_ITEM_FRAGMENT = `#graphql
-  fragment MoneyProductItem on MoneyV2 {
-    amount
-    currencyCode
-  }
-  fragment ProductItem on Product {
-    id
-    handle
-    title
-    featuredImage {
-      id
-      altText
-      url
-      width
-      height
-    }
-    images(first: 12) {
-      nodes {
-        id
-        altText
-        url
-        width
-        height
-      }
-    }
-    priceRange {
-      minVariantPrice {
-        ...MoneyProductItem
-      }
-      maxVariantPrice {
-        ...MoneyProductItem
-      }
-    }
-  }
-` as const;
-
 // NOTE: https://shopify.dev/docs/api/storefront/2022-04/objects/collection
-const COLLECTION_QUERY = `#graphql
-  ${PRODUCT_ITEM_FRAGMENT}
+const COLLECTION_QUERY = gql(`
   query Collection(
     $handle: String!
     $country: CountryCode
@@ -166,7 +127,35 @@ const COLLECTION_QUERY = `#graphql
         after: $endCursor
       ) {
         nodes {
-          ...ProductItem
+          id
+          handle
+          title
+          featuredImage {
+            id
+            altText
+            url
+            width
+            height
+          }
+          images(first: 12) {
+            nodes {
+              id
+              altText
+              url
+              width
+              height
+            }
+          }
+          priceRange {
+            minVariantPrice {
+              amount
+              currencyCode
+            }
+            maxVariantPrice {
+              amount
+              currencyCode
+            }
+          }
         }
         pageInfo {
           hasPreviousPage
@@ -177,4 +166,8 @@ const COLLECTION_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);
+
+export type ProductItemFragment = NonNullable<
+  StorefrontApi.ResultOf<typeof COLLECTION_QUERY>['collection']
+>['products']['nodes'][number];
