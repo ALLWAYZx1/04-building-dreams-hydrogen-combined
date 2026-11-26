@@ -207,3 +207,7 @@ button, input { font: inherit; }
 .bd-footer-links a { font-size:11px; font-weight:700; text-decoration:none; }
 .bd-footer-links a:hover { color:#758b48; }
 @media (max-width: 760px) { .bd-footer-side { justify-items:start; } .bd-footer-links { justify-content:flex-start; } .bd-share-footer { justify-content:flex-start; } }
+
+/* Building Dreams 2.0 — golden city hero poster (brand visual only; help surfaces unchanged) */
+.bd-hero-media { grid-column:1 / -1; margin:0; }
+.bd-hero-media img { display:block; width:100%; height:auto; border-radius:3px; }

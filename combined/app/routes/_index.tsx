@@ -138,6 +138,12 @@ export default function Index() {
       </header>
 
       <section className="bd-hero" aria-labelledby="bd-hero-title">
+        <figure className="bd-hero-media">
+          <img
+            src="/images/building-dreams-golden-city.webp"
+            alt="Building Dreams — a golden futuristic city. Reprogramming the new world."
+          />
+        </figure>
         <div className="bd-hero-copy">
           <p className="bd-eyebrow">
             <span className="bd-eyebrow-line" /> A community program built on possibility
