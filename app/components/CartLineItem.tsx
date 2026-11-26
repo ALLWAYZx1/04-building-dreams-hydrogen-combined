@@ -1,16 +1,12 @@
-import type {CartLineUpdateInput} from '@shopify/hydrogen/storefront-api-types';
 import type {CartLayout, LineItemChildrenMap} from '~/components/CartMain';
-import {CartForm, Image, type OptimisticCartLine} from '@shopify/hydrogen';
 import {useVariantUrl} from '~/lib/variants';
 import {Link} from 'react-router';
 import {ProductPrice} from './ProductPrice';
+import {ShopifyImage} from './ShopifyImage';
 import {useAside} from './Aside';
-import type {
-  CartApiQueryFragment,
-  CartLineFragment,
-} from 'storefrontapi.generated';
+import {useCart, useCartForm, type CartData} from '~/lib/cart';
 
-export type CartLine = OptimisticCartLine<CartApiQueryFragment>;
+export type CartLine = CartData['lines']['nodes'][number];
 
 /**
  * A single line item in the cart. It displays the product image, title, price.
@@ -28,17 +24,22 @@ export function CartLineItem({
   childrenMap: LineItemChildrenMap;
 }) {
   const {id, merchandise} = line;
-  const {product, title, image, selectedOptions} = merchandise;
-  const lineItemUrl = useVariantUrl(product.handle, selectedOptions);
+  const product = merchandise?.product;
+  const title = merchandise?.title ?? product?.title ?? 'Product';
+  const image = merchandise?.image;
+  const selectedOptions = merchandise?.selectedOptions ?? [];
+  const lineItemUrl = useVariantUrl(product?.handle ?? '', selectedOptions);
   const {close} = useAside();
   const lineItemChildren = childrenMap[id];
   const childrenLabelId = `cart-line-children-${id}`;
+
+  if (!product) return null;
 
   return (
     <li key={id} className="cart-line">
       <div className="cart-line-inner">
         {image && (
-          <Image
+          <ShopifyImage
             alt={title}
             aspectRatio="1/1"
             data={image}
@@ -99,99 +100,55 @@ export function CartLineItem({
 
 /**
  * Provides the controls to update the quantity of a line item in the cart.
- * These controls are disabled when the line item is new, and the server
- * hasn't yet responded that it was successfully added to the cart.
+ * One form per line, per the 2026.10 cart form contract: a hidden `set`
+ * submit, the line id, an interactive quantity input, and increase /
+ * decrease / remove submit controls. Controls stay interactive while a
+ * mutation is pending (the store supersedes in-flight requests); only a
+ * brand-new optimistic line (id prefixed `optimistic-`) disables them.
+ * Pending lines render at reduced opacity instead of a spinner.
  */
 function CartLineQuantity({line}: {line: CartLine}) {
+  const {formProps, register} = useCartForm();
+  const pendingLines = useCart((state) => state.pending.lines);
   if (!line || typeof line?.quantity === 'undefined') return null;
-  const {id: lineId, quantity, isOptimistic} = line;
-  const prevQuantity = Number(Math.max(0, quantity - 1).toFixed(0));
-  const nextQuantity = Number((quantity + 1).toFixed(0));
+  const {id: lineId, quantity} = line;
+  const isOptimistic = lineId.startsWith('optimistic-');
+  const isPending = pendingLines.has(lineId);
 
   return (
     <div className="cart-line-quantity">
-      <small>Quantity: {quantity} &nbsp;&nbsp;</small>
-      <CartLineUpdateButton lines={[{id: lineId, quantity: prevQuantity}]}>
+      <form {...formProps()} style={isPending ? {opacity: 0.5} : undefined}>
+        <small>Quantity: &nbsp;</small>
+        <button {...register('set')} />
+        <input type="hidden" {...register('lineId', {value: lineId})} />
         <button
+          type="submit"
+          {...register('decrease')}
           aria-label="Decrease quantity"
-          disabled={quantity <= 1 || !!isOptimistic}
-          name="decrease-quantity"
-          value={prevQuantity}
+          disabled={quantity <= 1 || isOptimistic}
         >
           <span>&#8722; </span>
         </button>
-      </CartLineUpdateButton>
-      &nbsp;
-      <CartLineUpdateButton lines={[{id: lineId, quantity: nextQuantity}]}>
+        &nbsp;
+        <input
+          {...register('quantity', {value: quantity, interactive: true})}
+          aria-label="Quantity"
+          disabled={isOptimistic}
+        />
+        &nbsp;
         <button
+          type="submit"
+          {...register('increase')}
           aria-label="Increase quantity"
-          name="increase-quantity"
-          value={nextQuantity}
-          disabled={!!isOptimistic}
+          disabled={isOptimistic}
         >
           <span>&#43;</span>
         </button>
-      </CartLineUpdateButton>
-      &nbsp;
-      <CartLineRemoveButton lineIds={[lineId]} disabled={!!isOptimistic} />
+        &nbsp;
+        <button type="submit" {...register('remove')} disabled={isOptimistic}>
+          Remove
+        </button>
+      </form>
     </div>
   );
-}
-
-/**
- * A button that removes a line item from the cart. It is disabled
- * when the line item is new, and the server hasn't yet responded
- * that it was successfully added to the cart.
- */
-function CartLineRemoveButton({
-  lineIds,
-  disabled,
-}: {
-  lineIds: string[];
-  disabled: boolean;
-}) {
-  return (
-    <CartForm
-      fetcherKey={getUpdateKey(lineIds)}
-      route="/cart"
-      action={CartForm.ACTIONS.LinesRemove}
-      inputs={{lineIds}}
-    >
-      <button disabled={disabled} type="submit">
-        Remove
-      </button>
-    </CartForm>
-  );
-}
-
-function CartLineUpdateButton({
-  children,
-  lines,
-}: {
-  children: React.ReactNode;
-  lines: CartLineUpdateInput[];
-}) {
-  const lineIds = lines.map((line) => line.id);
-
-  return (
-    <CartForm
-      fetcherKey={getUpdateKey(lineIds)}
-      route="/cart"
-      action={CartForm.ACTIONS.LinesUpdate}
-      inputs={{lines}}
-    >
-      {children}
-    </CartForm>
-  );
-}
-
-/**
- * Returns a unique key for the update action. This is used to make sure actions modifying the same line
- * items are not run concurrently, but cancel each other. For example, if the user clicks "Increase quantity"
- * and "Decrease quantity" in rapid succession, the actions will cancel each other and only the last one will run.
- * @param lineIds - line ids affected by the update
- * @returns
- */
-function getUpdateKey(lineIds: string[]) {
-  return [CartForm.ACTIONS.LinesUpdate, ...lineIds].join('-');
 }

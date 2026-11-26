@@ -1,9 +1,11 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs._index';
-import {getPaginationVariables} from '@shopify/hydrogen';
+import {gql, type StorefrontApi} from '@shopify/hydrogen';
+import {getPaginationVariables} from '~/lib/pagination';
+import {storefrontClientContext} from '~/lib/storefront';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
-import type {BlogsQuery} from 'storefrontapi.generated';
 
+type BlogsQuery = StorefrontApi.ResultOf<typeof BLOGS_QUERY>;
 type BlogNode = BlogsQuery['blogs']['nodes'][0];
 
 export const meta: Route.MetaFunction = () => {
@@ -29,16 +31,16 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
     pageBy: 10,
   });
 
-  const [{blogs}] = await Promise.all([
-    context.storefront.query(BLOGS_QUERY, {
-      variables: {
-        ...paginationVariables,
-      },
-    }),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
+  const storefrontClient = context.get(storefrontClientContext);
+  const {data} = await storefrontClient.graphql(BLOGS_QUERY, {
+    variables: {...paginationVariables},
+  });
 
-  return {blogs};
+  if (!data) {
+    throw new Response('Not found', {status: 404});
+  }
+
+  return {blogs: data.blogs};
 }
 
 /**
@@ -75,7 +77,7 @@ export default function Blogs() {
 }
 
 // NOTE: https://shopify.dev/docs/api/storefront/latest/objects/blog
-const BLOGS_QUERY = `#graphql
+const BLOGS_QUERY = gql(`
   query Blogs(
     $country: CountryCode
     $endCursor: String
@@ -106,4 +108,4 @@ const BLOGS_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);

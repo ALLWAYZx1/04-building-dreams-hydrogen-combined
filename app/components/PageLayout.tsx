@@ -1,10 +1,7 @@
 import {Await, Link} from 'react-router';
 import {Suspense, useId} from 'react';
-import type {
-  CartApiQueryFragment,
-  FooterQuery,
-  HeaderQuery,
-} from 'storefrontapi.generated';
+import type {FooterQuery, HeaderQuery} from '~/lib/fragments';
+import {PredictiveSearchProvider} from '@shopify/hydrogen/react';
 import {Aside} from '~/components/Aside';
 import {Footer} from '~/components/Footer';
 import {Header, HeaderMenu} from '~/components/Header';
@@ -16,7 +13,6 @@ import {
 import {SearchResultsPredictive} from '~/components/SearchResultsPredictive';
 
 interface PageLayoutProps {
-  cart: Promise<CartApiQueryFragment | null>;
   footer: Promise<FooterQuery | null>;
   header: HeaderQuery;
   isLoggedIn: Promise<boolean>;
@@ -25,7 +21,6 @@ interface PageLayoutProps {
 }
 
 export function PageLayout({
-  cart,
   children = null,
   footer,
   header,
@@ -34,13 +29,12 @@ export function PageLayout({
 }: PageLayoutProps) {
   return (
     <Aside.Provider>
-      <CartAside cart={cart} />
+      <CartAside />
       <SearchAside />
       <MobileMenuAside header={header} publicStoreDomain={publicStoreDomain} />
       {header && (
         <Header
           header={header}
-          cart={cart}
           isLoggedIn={isLoggedIn}
           publicStoreDomain={publicStoreDomain}
         />
@@ -55,16 +49,10 @@ export function PageLayout({
   );
 }
 
-function CartAside({cart}: {cart: PageLayoutProps['cart']}) {
+function CartAside() {
   return (
     <Aside type="cart" heading="CART">
-      <Suspense fallback={<p>Loading cart ...</p>}>
-        <Await resolve={cart}>
-          {(cart) => {
-            return <CartMain cart={cart} layout="aside" />;
-          }}
-        </Await>
-      </Suspense>
+      <CartMain layout="aside" />
     </Aside>
   );
 }
@@ -73,6 +61,7 @@ function SearchAside() {
   const queriesDatalistId = useId();
   return (
     <Aside type="search" heading="SEARCH">
+      <PredictiveSearchProvider limit={5}>
       <div className="predictive-search">
         <br />
         <SearchFormPredictive>
@@ -147,6 +136,7 @@ function SearchAside() {
           }}
         </SearchResultsPredictive>
       </div>
+      </PredictiveSearchProvider>
     </Aside>
   );
 }

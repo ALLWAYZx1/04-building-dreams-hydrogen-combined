@@ -1,16 +1,10 @@
-import {useOptimisticCart} from '@shopify/hydrogen';
 import {Link} from 'react-router';
-import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {CartLineItem, type CartLine} from '~/components/CartLineItem';
+import {useCart} from '~/lib/cart';
 import {CartSummary} from './CartSummary';
 
 export type CartLayout = 'page' | 'aside';
-
-export type CartMainProps = {
-  cart: CartApiQueryFragment | null;
-  layout: CartLayout;
-};
 
 export type LineItemChildrenMap = {[parentId: string]: CartLine[]};
 /** Returns a map of all line items and their children. */
@@ -22,24 +16,23 @@ function getLineItemChildrenMap(lines: CartLine[]): LineItemChildrenMap {
       if (!children[parentId]) children[parentId] = [];
       children[parentId].push(line);
     }
-    if ('lineComponents' in line) {
-      const lineChildren = getLineItemChildrenMap(line.lineComponents);
-      for (const [parentId, childIds] of Object.entries(lineChildren)) {
-        if (!children[parentId]) children[parentId] = [];
-        children[parentId].push(...childIds);
-      }
-    }
+    // Note: the classic template also recursed into `lineComponents`
+    // (componentized bundle lines). The 2026.10 cart handlers' composed
+    // query does not select lineComponents and a custom fragment cannot
+    // add it without breaking the cart type merge, so grouping here is
+    // driven by parentRelationship, which the base fragment selects.
   }
   return children;
 }
 /**
  * The main cart component that displays the cart items and summary.
- * It is used by both the /cart route and the cart aside dialog.
+ * It is used by both the /cart route and the cart aside dialog. Cart state
+ * comes from the cart store (seeded by the root CartProvider); the store's
+ * data is already the optimistic view of the cart.
  */
-export function CartMain({layout, cart: originalCart}: CartMainProps) {
-  // The useOptimisticCart hook applies pending actions to the cart
-  // so the user immediately sees feedback when they modify the cart.
-  const cart = useOptimisticCart(originalCart);
+export function CartMain({layout}: {layout: CartLayout}) {
+  const cart = useCart((state) => state.data);
+  const loading = useCart((state) => state.loading);
 
   const linesCount = Boolean(cart?.lines?.nodes?.length || 0);
   const withDiscount =
@@ -48,6 +41,14 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
   const className = `cart-main ${withDiscount ? 'with-discount' : ''}`;
   const cartHasItems = cart?.totalQuantity ? cart.totalQuantity > 0 : false;
   const childrenMap = getLineItemChildrenMap(cart?.lines?.nodes ?? []);
+
+  if (loading && !linesCount) {
+    return (
+      <section className={className} aria-label={layout === 'page' ? 'Cart page' : 'Cart drawer'}>
+        <p>Loading cart ...</p>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -90,7 +91,7 @@ function CartEmpty({
   hidden = false,
 }: {
   hidden: boolean;
-  layout?: CartMainProps['layout'];
+  layout?: CartLayout;
 }) {
   const {close} = useAside();
   return (

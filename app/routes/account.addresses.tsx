@@ -1,8 +1,9 @@
-import type {CustomerAddressInput} from '@shopify/hydrogen/customer-account-api-types';
+import type {CountryCode, CustomerAddressInput} from '@shopify/hydrogen/customer-account-api-types';
 import type {
   AddressFragment,
   CustomerFragment,
-} from 'customer-accountapi.generated';
+} from '~/graphql/customer-account/CustomerDetailsQuery';
+import {getCustomerAccess, requireCustomerAccount} from '~/lib/customer-account';
 import {
   data,
   Form,
@@ -32,13 +33,13 @@ export const meta: Route.MetaFunction = () => {
 };
 
 export async function loader({context}: Route.LoaderArgs) {
-  await context.customerAccount.handleAuthStatus();
+  await requireCustomerAccount(context, '/account/addresses');
 
   return {};
 }
 
 export async function action({request, context}: Route.ActionArgs) {
-  const {customerAccount} = context;
+  const access = await getCustomerAccess(context, '/account/addresses');
 
   try {
     const form = await request.formData();
@@ -51,8 +52,7 @@ export async function action({request, context}: Route.ActionArgs) {
     }
 
     // this will ensure redirecting to login never happen for mutatation
-    const isLoggedIn = await customerAccount.isLoggedIn();
-    if (!isLoggedIn) {
+    if (!access) {
       return data(
         {error: {[addressId]: 'Unauthorized'}},
         {
@@ -70,7 +70,7 @@ export async function action({request, context}: Route.ActionArgs) {
       'address2',
       'city',
       'company',
-      'territoryCode',
+      'countryCode',
       'firstName',
       'lastName',
       'phoneNumber',
@@ -81,7 +81,15 @@ export async function action({request, context}: Route.ActionArgs) {
     for (const key of keys) {
       const value = form.get(key);
       if (typeof value === 'string') {
-        address[key] = value;
+        if (key === 'countryCode') {
+          // The form field is free text; the API wants a CountryCode.
+          const code = value.toUpperCase();
+          if (/^[A-Z]{2}$/.test(code)) {
+            address.countryCode = code as CountryCode;
+          }
+        } else {
+          address[key] = value;
+        }
       }
     }
 
@@ -89,13 +97,13 @@ export async function action({request, context}: Route.ActionArgs) {
       case 'POST': {
         // handle new address creation
         try {
-          const {data, errors} = await customerAccount.mutate(
+          const {data, errors} = await access.client.graphql(
             CREATE_ADDRESS_MUTATION,
             {
+              accessToken: access.accessToken,
               variables: {
                 address,
                 defaultAddress,
-                language: customerAccount.i18n.language,
               },
             },
           );
@@ -138,14 +146,14 @@ export async function action({request, context}: Route.ActionArgs) {
       case 'PUT': {
         // handle address updates
         try {
-          const {data, errors} = await customerAccount.mutate(
+          const {data, errors} = await access.client.graphql(
             UPDATE_ADDRESS_MUTATION,
             {
+              accessToken: access.accessToken,
               variables: {
                 address,
                 addressId: decodeURIComponent(addressId),
                 defaultAddress,
-                language: customerAccount.i18n.language,
               },
             },
           );
@@ -188,12 +196,12 @@ export async function action({request, context}: Route.ActionArgs) {
       case 'DELETE': {
         // handles address deletion
         try {
-          const {data, errors} = await customerAccount.mutate(
+          const {data, errors} = await access.client.graphql(
             DELETE_ADDRESS_MUTATION,
             {
+              accessToken: access.accessToken,
               variables: {
                 addressId: decodeURIComponent(addressId),
-                language: customerAccount.i18n.language,
               },
             },
           );
@@ -291,7 +299,6 @@ function NewAddressForm() {
     address2: '',
     city: '',
     company: '',
-    territoryCode: '',
     firstName: '',
     id: 'new',
     lastName: '',
@@ -466,13 +473,13 @@ export function AddressForm({
           required
           type="text"
         />
-        <label htmlFor="territoryCode">Country Code*</label>
+        <label htmlFor="countryCode">Country Code*</label>
         <input
           aria-label="Country code"
           autoComplete="country"
-          defaultValue={address?.territoryCode ?? ''}
-          id="territoryCode"
-          name="territoryCode"
+          defaultValue={address?.countryCode ?? ''}
+          id="countryCode"
+          name="countryCode"
           placeholder="Country"
           required
           type="text"

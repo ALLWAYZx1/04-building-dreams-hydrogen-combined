@@ -1,28 +1,19 @@
 import {Suspense} from 'react';
-import {Await, NavLink, useAsyncValue} from 'react-router';
-import {
-  type CartViewPayload,
-  useAnalytics,
-  useOptimisticCart,
-} from '@shopify/hydrogen';
-import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
+import {Await, NavLink} from 'react-router';
+import type {HeaderQuery} from '~/lib/fragments';
+import {publishCartViewed} from '~/components/AnalyticsTrackers';
 import {useAside} from '~/components/Aside';
+import {useCart} from '~/lib/cart';
 
 interface HeaderProps {
   header: HeaderQuery;
-  cart: Promise<CartApiQueryFragment | null>;
   isLoggedIn: Promise<boolean>;
   publicStoreDomain: string;
 }
 
 type Viewport = 'desktop' | 'mobile';
 
-export function Header({
-  header,
-  isLoggedIn,
-  cart,
-  publicStoreDomain,
-}: HeaderProps) {
+export function Header({header, isLoggedIn, publicStoreDomain}: HeaderProps) {
   const {shop, menu} = header;
   return (
     <header className="header">
@@ -47,7 +38,7 @@ export function Header({
         primaryDomainUrl={header.shop.primaryDomain.url}
         publicStoreDomain={publicStoreDomain}
       />
-      <HeaderCtas isLoggedIn={isLoggedIn} cart={cart} />
+      <HeaderCtas isLoggedIn={isLoggedIn} />
     </header>
   );
 }
@@ -120,14 +111,11 @@ export function HeaderMenu({
   );
 }
 
-function HeaderCtas({
-  isLoggedIn,
-  cart,
-}: Pick<HeaderProps, 'isLoggedIn' | 'cart'>) {
+function HeaderCtas({isLoggedIn}: Pick<HeaderProps, 'isLoggedIn'>) {
   return (
     <nav className="header-ctas" role="navigation">
       <HeaderMenuMobileToggle />
-      <NavLink prefetch="intent" to="/account" style={activeLinkStyle}>
+      <NavLink prefetch="intent" to="/account" style={activeLinkStyle} reloadDocument>
         <Suspense fallback="Sign in">
           <Await resolve={isLoggedIn} errorElement="Sign in">
             {(isLoggedIn) => (isLoggedIn ? 'Account' : 'Sign in')}
@@ -135,7 +123,7 @@ function HeaderCtas({
         </Suspense>
       </NavLink>
       <SearchToggle />
-      <CartToggle cart={cart} />
+      <CartToggle />
     </nav>
   );
 }
@@ -163,7 +151,7 @@ function SearchToggle() {
 
 function CartBadge({count}: {count: number}) {
   const {open} = useAside();
-  const {publish, shop, cart, prevCart} = useAnalytics();
+  const cart = useCart((state) => state.data);
 
   return (
     <a
@@ -171,12 +159,7 @@ function CartBadge({count}: {count: number}) {
       onClick={(e) => {
         e.preventDefault();
         open('cart');
-        publish('cart_viewed', {
-          cart,
-          prevCart,
-          shop,
-          url: window.location.href || '',
-        } as CartViewPayload);
+        publishCartViewed(cart);
       }}
     >
       Cart <span aria-label={`(items: ${count})`}>{count}</span>
@@ -184,20 +167,9 @@ function CartBadge({count}: {count: number}) {
   );
 }
 
-function CartToggle({cart}: Pick<HeaderProps, 'cart'>) {
-  return (
-    <Suspense fallback={<CartBadge count={0} />}>
-      <Await resolve={cart}>
-        <CartBanner />
-      </Await>
-    </Suspense>
-  );
-}
-
-function CartBanner() {
-  const originalCart = useAsyncValue() as CartApiQueryFragment | null;
-  const cart = useOptimisticCart(originalCart);
-  return <CartBadge count={cart?.totalQuantity ?? 0} />;
+function CartToggle() {
+  const count = useCart((state) => state.data.totalQuantity);
+  return <CartBadge count={count ?? 0} />;
 }
 
 const FALLBACK_HEADER_MENU = {

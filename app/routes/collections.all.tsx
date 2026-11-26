@@ -1,9 +1,10 @@
 import type {Route} from './+types/collections.all';
 import {useLoaderData} from 'react-router';
-import {getPaginationVariables, Image, Money} from '@shopify/hydrogen';
+import {gql, type StorefrontApi} from '@shopify/hydrogen';
+import {getPaginationVariables} from '~/lib/pagination';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {ProductItem} from '~/components/ProductItem';
-import type {CollectionItemFragment} from 'storefrontapi.generated';
+import {storefrontClientContext} from '~/lib/storefront';
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -31,18 +32,18 @@ export async function loader(args: Route.LoaderArgs) {
  * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
  */
 async function loadCriticalData({context, request}: Route.LoaderArgs) {
-  const {storefront} = context;
+  const storefrontClient = context.get(storefrontClientContext);
   const paginationVariables = getPaginationVariables(request, {
     pageBy: 8,
   });
 
-  const [{products}] = await Promise.all([
-    storefront.query(CATALOG_QUERY, {
+  const [result] = await Promise.all([
+    storefrontClient.graphql(CATALOG_QUERY, {
       variables: {...paginationVariables},
     }),
     // Add other queries here, so that they are loaded in parallel
   ]);
-  return {products};
+  return {products: result.data?.products};
 }
 
 /**
@@ -56,6 +57,8 @@ function loadDeferredData({context}: Route.LoaderArgs) {
 
 export default function Collection() {
   const {products} = useLoaderData<typeof loader>();
+
+  if (!products) return null;
 
   return (
     <div className="collection">
@@ -76,44 +79,8 @@ export default function Collection() {
   );
 }
 
-const COLLECTION_ITEM_FRAGMENT = `#graphql
-  fragment MoneyCollectionItem on MoneyV2 {
-    amount
-    currencyCode
-  }
-  fragment CollectionItem on Product {
-    id
-    handle
-    title
-    featuredImage {
-      id
-      altText
-      url
-      width
-      height
-    }
-    images(first: 12) {
-      nodes {
-        id
-        altText
-        url
-        width
-        height
-      }
-    }
-    priceRange {
-      minVariantPrice {
-        ...MoneyCollectionItem
-      }
-      maxVariantPrice {
-        ...MoneyCollectionItem
-      }
-    }
-  }
-` as const;
-
 // NOTE: https://shopify.dev/docs/api/storefront/latest/objects/product
-const CATALOG_QUERY = `#graphql
+const CATALOG_QUERY = gql(`
   query Catalog(
     $country: CountryCode
     $language: LanguageCode
@@ -124,7 +91,35 @@ const CATALOG_QUERY = `#graphql
   ) @inContext(country: $country, language: $language) {
     products(first: $first, last: $last, before: $startCursor, after: $endCursor) {
       nodes {
-        ...CollectionItem
+        id
+        handle
+        title
+        featuredImage {
+          id
+          altText
+          url
+          width
+          height
+        }
+        images(first: 12) {
+          nodes {
+            id
+            altText
+            url
+            width
+            height
+          }
+        }
+        priceRange {
+          minVariantPrice {
+            amount
+            currencyCode
+          }
+          maxVariantPrice {
+            amount
+            currencyCode
+          }
+        }
       }
       pageInfo {
         hasPreviousPage
@@ -134,5 +129,7 @@ const CATALOG_QUERY = `#graphql
       }
     }
   }
-  ${COLLECTION_ITEM_FRAGMENT}
-` as const;
+`);
+
+export type CollectionItemFragment =
+  StorefrontApi.ResultOf<typeof CATALOG_QUERY>['products']['nodes'][number];

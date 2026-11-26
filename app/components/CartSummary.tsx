@@ -1,56 +1,50 @@
-import type {CartApiQueryFragment} from 'storefrontapi.generated';
-import type {MoneyV2} from '@shopify/hydrogen/storefront-api-types';
+import type {MoneyV2} from '@shopify/hydrogen';
 import type {CartLayout} from '~/components/CartMain';
-import {CartForm, Money, type OptimisticCart} from '@shopify/hydrogen';
-import {useEffect, useId, useRef, useState} from 'react';
-import {useFetcher} from 'react-router';
+import {useId} from 'react';
+import {Money} from '~/components/Money';
+import {useCart, useCartForm, type CartData} from '~/lib/cart';
 
 type CartSummaryProps = {
-  cart: OptimisticCart<CartApiQueryFragment | null>;
+  cart: CartData;
   layout: CartLayout;
 };
 
+type AppliedGiftCard = {
+  id: string;
+  lastCharacters: string;
+  amountUsed: MoneyV2;
+};
+
 export function CartSummary({cart, layout}: CartSummaryProps) {
+  // The cart data type leaves appliedGiftCards loosely typed; the cart
+  // fragment selects id/lastCharacters/amountUsed, so narrow at runtime.
+  const giftCardCodes: AppliedGiftCard[] | undefined = Array.isArray(
+    cart?.appliedGiftCards,
+  )
+    ? (cart.appliedGiftCards as AppliedGiftCard[])
+    : undefined;
   const className =
     layout === 'page' ? 'cart-summary-page' : 'cart-summary-aside';
   const summaryId = useId();
   const discountsHeadingId = useId();
   const discountCodeInputId = useId();
   const giftCardHeadingId = useId();
-  const giftCardInputId = useId();
+  // While a line or discount mutation is in flight, totals are the last
+  // server-confirmed values; render them at reduced opacity (the 2026.10
+  // pending pattern) rather than computing a client-side estimate.
+  const totalsPending = useCart(
+    (state) => state.pending.cost === true || state.revalidating === true,
+  );
 
-  // The optimistic cart can briefly lack cost.subtotalAmount (right after
-  // add-to-cart or a quantity change), which used to flash a bare "-" in
-  // the totals while items were sitting in the cart. When every line is
-  // priced, fall back to the summed line totals so the subtotal never
-  // disappears mid-update.
-  const lineNodes = cart?.lines?.nodes ?? [];
-  const fallbackSubtotal: MoneyV2 | null =
-    lineNodes.length > 0 &&
-    lineNodes.every((line) => line?.cost?.totalAmount?.amount)
-      ? {
-          amount: lineNodes
-            .reduce(
-              (sum, line) =>
-                sum + parseFloat(line?.cost?.totalAmount?.amount ?? '0'),
-              0,
-            )
-            .toFixed(2),
-          currencyCode:
-            lineNodes[0]?.cost?.totalAmount?.currencyCode ?? 'USD',
-        }
-      : null;
-  const shownSubtotal = cart?.cost?.subtotalAmount?.amount
-    ? cart.cost.subtotalAmount
-    : fallbackSubtotal;
+  const subtotal = cart?.cost?.subtotalAmount;
 
   return (
     <div aria-labelledby={summaryId} className={className}>
       <h4 id={summaryId}>Totals</h4>
       <dl role="group" className="cart-subtotal">
         <dt>Subtotal</dt>
-        <dd>
-          {shownSubtotal ? <Money data={shownSubtotal} /> : '-'}
+        <dd style={totalsPending ? {opacity: 0.5} : undefined}>
+          {subtotal ? <Money data={subtotal} /> : '-'}
         </dd>
       </dl>
       <CartDiscounts
@@ -59,16 +53,15 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
         discountCodeInputId={discountCodeInputId}
       />
       <CartGiftCard
-        giftCardCodes={cart?.appliedGiftCards}
+        giftCardCodes={giftCardCodes}
         giftCardHeadingId={giftCardHeadingId}
-        giftCardInputId={giftCardInputId}
       />
       <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
     </div>
   );
 }
 
-function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string}) {
+function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string | null}) {
   if (!checkoutUrl) return null;
 
   return (
@@ -86,7 +79,7 @@ function CartDiscounts({
   discountsHeadingId,
   discountCodeInputId,
 }: {
-  discountCodes?: CartApiQueryFragment['discountCodes'];
+  discountCodes?: CartData['discountCodes'];
   discountsHeadingId: string;
   discountCodeInputId: string;
 }) {
@@ -97,226 +90,117 @@ function CartDiscounts({
 
   return (
     <section aria-label="Discounts">
-      {/* Have existing discount, display it with a remove option */}
+      {/* Have existing discounts, display them with a remove option */}
       <dl hidden={!codes.length}>
         <div>
           <dt id={discountsHeadingId}>Discounts</dt>
-          <UpdateDiscountForm>
-            <div
-              className="cart-discount"
-              role="group"
-              aria-labelledby={discountsHeadingId}
-            >
-              <code>{codes?.join(', ')}</code>
-              &nbsp;
-              <button type="submit" aria-label="Remove discount">
-                Remove
-              </button>
-            </div>
-          </UpdateDiscountForm>
+          {codes.map((code) => (
+            <RemoveDiscountForm
+              key={code}
+              code={code}
+              discountsHeadingId={discountsHeadingId}
+            />
+          ))}
         </div>
       </dl>
 
       {/* Show an input to apply a discount */}
-      <UpdateDiscountForm discountCodes={codes}>
-        <div>
-          <label htmlFor={discountCodeInputId} className="sr-only">
-            Discount code
-          </label>
-          <input
-            id={discountCodeInputId}
-            type="text"
-            name="discountCode"
-            placeholder="Discount code"
-          />
-          &nbsp;
-          <button type="submit" aria-label="Apply discount code">
-            Apply
-          </button>
-        </div>
-      </UpdateDiscountForm>
+      <ApplyDiscountForm discountCodeInputId={discountCodeInputId} />
     </section>
   );
 }
 
-function UpdateDiscountForm({
-  discountCodes,
-  children,
-}: {
-  discountCodes?: string[];
-  children: React.ReactNode;
-}) {
+function ApplyDiscountForm({discountCodeInputId}: {discountCodeInputId: string}) {
+  const {formProps, register} = useCartForm();
+  const discountErrors = useCart((state) => state.errors.discountCodes);
+  const errorMessages = [...discountErrors.values()].flatMap((group) =>
+    group.userErrors.map((error) => error.message),
+  );
+
   return (
-    <CartForm
-      route="/cart"
-      action={CartForm.ACTIONS.DiscountCodesUpdate}
-      inputs={{
-        discountCodes: discountCodes || [],
-      }}
-    >
-      {children}
-    </CartForm>
+    <form {...formProps()}>
+      <div>
+        <label htmlFor={discountCodeInputId} className="sr-only">
+          Discount code
+        </label>
+        <input
+          id={discountCodeInputId}
+          type="text"
+          {...register('discountCode', {defaultValue: ''})}
+          placeholder="Discount code"
+        />
+        &nbsp;
+        <button
+          type="submit"
+          {...register('discount-apply')}
+          aria-label="Apply discount code"
+        >
+          Apply
+        </button>
+      </div>
+      {errorMessages.map((message) => (
+        <p key={message} role="alert">
+          {message}
+        </p>
+      ))}
+    </form>
+  );
+}
+
+function RemoveDiscountForm({
+  code,
+  discountsHeadingId,
+}: {
+  code: string;
+  discountsHeadingId: string;
+}) {
+  const {formProps, register} = useCartForm();
+  return (
+    <form {...formProps()}>
+      <input type="hidden" {...register('discountCode', {value: code})} />
+      <div
+        className="cart-discount"
+        role="group"
+        aria-labelledby={discountsHeadingId}
+      >
+        <code>{code}</code>
+        &nbsp;
+        <button
+          type="submit"
+          {...register('discount-remove')}
+          aria-label={`Remove discount ${code}`}
+        >
+          Remove
+        </button>
+      </div>
+    </form>
   );
 }
 
 function CartGiftCard({
   giftCardCodes,
   giftCardHeadingId,
-  giftCardInputId,
 }: {
-  giftCardCodes: CartApiQueryFragment['appliedGiftCards'] | undefined;
+  giftCardCodes: AppliedGiftCard[] | undefined;
   giftCardHeadingId: string;
-  giftCardInputId: string;
 }) {
-  const giftCardCodeInput = useRef<HTMLInputElement>(null);
-  const removeButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const previousCardIdsRef = useRef<string[]>([]);
-  const giftCardAddFetcher = useFetcher({key: 'gift-card-add'});
-  const [removedCardIndex, setRemovedCardIndex] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (giftCardAddFetcher.data) {
-      if (giftCardCodeInput.current !== null) {
-        giftCardCodeInput.current.value = '';
-      }
-    }
-  }, [giftCardAddFetcher.data]);
-
-  useEffect(() => {
-    const currentCardIds = giftCardCodes?.map((card) => card.id) || [];
-
-    if (removedCardIndex !== null && giftCardCodes) {
-      const focusTargetIndex = Math.min(
-        removedCardIndex,
-        giftCardCodes.length - 1,
-      );
-      const focusTargetCard = giftCardCodes[focusTargetIndex];
-      const focusButton = focusTargetCard
-        ? removeButtonRefs.current.get(focusTargetCard.id)
-        : null;
-
-      if (focusButton) {
-        focusButton.focus();
-      } else if (giftCardCodeInput.current) {
-        giftCardCodeInput.current.focus();
-      }
-
-      setRemovedCardIndex(null);
-    }
-
-    previousCardIdsRef.current = currentCardIds;
-  }, [giftCardCodes, removedCardIndex]);
-
-  const handleRemoveClick = (cardId: string) => {
-    const index = previousCardIdsRef.current.indexOf(cardId);
-    if (index !== -1) {
-      setRemovedCardIndex(index);
-    }
-  };
+  // Display only in 2026.10: the cart form contract has no gift-card intent,
+  // so the classic add/remove gift card forms are gone. Applied gift cards
+  // still display here, and shoppers can apply gift cards at checkout.
+  if (!giftCardCodes || giftCardCodes.length === 0) return null;
 
   return (
     <section aria-label="Gift cards">
-      {giftCardCodes && giftCardCodes.length > 0 && (
-        <dl>
-          <dt id={giftCardHeadingId}>Applied Gift Card(s)</dt>
-          {giftCardCodes.map((giftCard) => (
-            <dd key={giftCard.id} className="cart-discount">
-              <RemoveGiftCardForm
-                giftCardId={giftCard.id}
-                lastCharacters={giftCard.lastCharacters}
-                onRemoveClick={() => handleRemoveClick(giftCard.id)}
-                buttonRef={(el: HTMLButtonElement | null) => {
-                  if (el) {
-                    removeButtonRefs.current.set(giftCard.id, el);
-                  } else {
-                    removeButtonRefs.current.delete(giftCard.id);
-                  }
-                }}
-              >
-                <code>***{giftCard.lastCharacters}</code>
-                &nbsp;
-                <Money data={giftCard.amountUsed} />
-              </RemoveGiftCardForm>
-            </dd>
-          ))}
-        </dl>
-      )}
-
-      <AddGiftCardForm fetcherKey="gift-card-add">
-        <div>
-          <label htmlFor={giftCardInputId} className="sr-only">
-            Gift card code
-          </label>
-          <input
-            id={giftCardInputId}
-            type="text"
-            name="giftCardCode"
-            placeholder="Gift card code"
-            ref={giftCardCodeInput}
-          />
-          &nbsp;
-          <button
-            type="submit"
-            disabled={giftCardAddFetcher.state !== 'idle'}
-            aria-label="Apply gift card code"
-          >
-            Apply
-          </button>
-        </div>
-      </AddGiftCardForm>
+      <dl>
+        <dt id={giftCardHeadingId}>Applied Gift Card(s)</dt>
+        {giftCardCodes.map((giftCard) => (
+          <dd key={giftCard.id} className="cart-discount">
+            <code>***{giftCard.lastCharacters}</code>
+            &nbsp;
+            <Money data={giftCard.amountUsed} />
+          </dd>
+        ))}
+      </dl>
     </section>
-  );
-}
-
-function AddGiftCardForm({
-  fetcherKey,
-  children,
-}: {
-  fetcherKey?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <CartForm
-      fetcherKey={fetcherKey}
-      route="/cart"
-      action={CartForm.ACTIONS.GiftCardCodesAdd}
-    >
-      {children}
-    </CartForm>
-  );
-}
-
-function RemoveGiftCardForm({
-  giftCardId,
-  lastCharacters,
-  children,
-  onRemoveClick,
-  buttonRef,
-}: {
-  giftCardId: string;
-  lastCharacters: string;
-  children: React.ReactNode;
-  onRemoveClick?: () => void;
-  buttonRef?: (el: HTMLButtonElement | null) => void;
-}) {
-  return (
-    <CartForm
-      route="/cart"
-      action={CartForm.ACTIONS.GiftCardCodesRemove}
-      inputs={{
-        giftCardCodes: [giftCardId],
-      }}
-    >
-      {children}
-      &nbsp;
-      <button
-        type="submit"
-        aria-label={`Remove gift card ending in ${lastCharacters}`}
-        onClick={onRemoveClick}
-        ref={buttonRef}
-      >
-        Remove
-      </button>
-    </CartForm>
   );
 }

@@ -74,5 +74,10 @@ Disallow: /policies/
 Disallow: /search
 Allow: /search/
 Disallow: /search/?*
+Disallow: /admin
+Disallow: /checkout
+Disallow: /buy/
+Disallow: /api/
+Disallow: /__shopify
 ${sitemapUrl ? `Sitemap: ${sitemapUrl}` : ''}`;
 }

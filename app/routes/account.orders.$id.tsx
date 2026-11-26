@@ -1,30 +1,29 @@
 import {redirect, useLoaderData} from 'react-router';
 import type {Route} from './+types/account.orders.$id';
-import {Money, Image} from '@shopify/hydrogen';
-import type {
-  OrderLineItemFullFragment,
-  OrderQuery,
-} from 'customer-accountapi.generated';
+import {Money} from '~/components/Money';
+import {ShopifyImage} from '~/components/ShopifyImage';
+import {requireCustomerAccount} from '~/lib/customer-account';
+import type {OrderLineItemFullFragment} from '~/graphql/customer-account/CustomerOrderQuery';
 import {CUSTOMER_ORDER_QUERY} from '~/graphql/customer-account/CustomerOrderQuery';
 
-export const meta: Route.MetaFunction = ({data}) => {
+export const meta: Route.MetaFunction = ({loaderData: data}) => {
   return [{title: `Order ${data?.order?.name}`}];
 };
 
 export async function loader({params, context}: Route.LoaderArgs) {
-  const {customerAccount} = context;
   if (!params.id) {
     return redirect('/account/orders');
   }
 
   const orderId = atob(params.id);
-  const {data, errors}: {data: OrderQuery; errors?: Array<{message: string}>} =
-    await customerAccount.query(CUSTOMER_ORDER_QUERY, {
-      variables: {
-        orderId,
-        language: customerAccount.i18n.language,
-      },
-    });
+  const {client, accessToken} = await requireCustomerAccount(
+    context,
+    `/account/orders/${params.id}`,
+  );
+  const {data, errors} = await client.graphql(CUSTOMER_ORDER_QUERY, {
+    accessToken,
+    variables: {orderId},
+  });
 
   if (errors?.length || !data?.order) {
     throw new Error('Order not found');
@@ -201,7 +200,7 @@ function OrderLineRow({lineItem}: {lineItem: OrderLineItemFullFragment}) {
         <div>
           {lineItem?.image && (
             <div>
-              <Image data={lineItem.image} width={96} height={96} />
+              <ShopifyImage data={lineItem.image} width={96} height={96} />
             </div>
           )}
           <div>
