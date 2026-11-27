@@ -72,10 +72,14 @@ test('supports HEAD requests without returning an asset body', async () => {
   assert.equal(await response.text(), '');
 });
 
-test('returns 404 for missing static assets', async () => {
+test('falls through for missing static assets', async () => {
+  // Since the /robots.txt + /sitemap.xml fix (PR #36), a file missing from
+  // the client build is not a 404 at this layer: the request falls through
+  // to the app handler (the 418 marker in this harness), which owns the
+  // final answer for extensioned paths.
   const response = await fetch(`${base}/assets/missing.js`);
-  assert.equal(response.status, 404);
-  assert.equal(await response.text(), 'Not Found');
+  assert.equal(response.status, 418);
+  assert.equal(await response.text(), 'Not a static asset');
 });
 
 test('rejects decoded path traversal outside the client build directory', async () => {
