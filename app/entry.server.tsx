@@ -40,7 +40,6 @@ export default async function handleRequest(
         'https://*.shopifysvc.com',
         // GA4 collection + Google Ads signals fired through GTM.
         // Meta Pixel event posts.
-        'https://connect.facebook.net',
         // Footer email capture POSTs to the Klaviyo client API
         // (see app/components/KlaviyoSignup.tsx); onsite beacons go to
         // the Klaviyo static host.
@@ -57,9 +56,6 @@ export default async function handleRequest(
         'data:',
         'blob:',
         'https://cdn.shopify.com',
-        'https://www.facebook.com',
-        'https://www.google-analytics.com',
-        'https://www.google.com',
         // Klaviyo review media CDN.
         'https://d3k81ch9hvuctc.cloudfront.net',
       ],
