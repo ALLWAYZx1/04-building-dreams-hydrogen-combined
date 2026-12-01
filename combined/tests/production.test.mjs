@@ -77,21 +77,21 @@ test('Golden City hero is inline SVG with no missing image dependency', async ()
   const html = await response.text();
   assert.match(html, /golden-city-title/);
   assert.match(html, /REPROGRAMMING NEW WORLD/);
-  assert.doesNotMatch(html, /building-dreams-golden-city\\.webp/);
+  assert.doesNotMatch(html, /building-dreams-golden-city\.webp/);
 });
 
 test('robots.txt and sitemap.xml are served by resource routes', async () => {
   const robots = await fetch(base + '/robots.txt');
   assert.equal(robots.status, 200);
-  assert.match(robots.headers.get('content-type') || '', /text\\/plain/);
-  assert.match(await robots.text(), /Sitemap: https:\\/\\/www\\.buildingdreams\\.life\\/sitemap\\.xml/);
+  assert.match(robots.headers.get('content-type') || '', /text\/plain/);
+  assert.match(await robots.text(), /Sitemap: https:\/\/www\.buildingdreams\.life\/sitemap\.xml/);
 
   const sitemap = await fetch(base + '/sitemap.xml');
   assert.equal(sitemap.status, 200);
-  assert.match(sitemap.headers.get('content-type') || '', /application\\/xml/);
+  assert.match(sitemap.headers.get('content-type') || '', /application\/xml/);
   const xml = await sitemap.text();
-  assert.match(xml, /https:\\/\\/www\\.buildingdreams\\.life\\//);
-  assert.match(xml, /https:\\/\\/www\\.buildingdreams\\.life\\/prezzure-ai/);
+  assert.match(xml, /https:\/\/www\.buildingdreams\.life\//);
+  assert.match(xml, /https:\/\/www\.buildingdreams\.life\/prezzure-ai/);
 });
 
 test('unknown pages return 404 rather than commerce/provider errors', async () => {
