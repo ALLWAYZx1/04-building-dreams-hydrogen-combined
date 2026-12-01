@@ -138,11 +138,78 @@ export default function Index() {
       </header>
 
       <section className="bd-hero" aria-labelledby="bd-hero-title">
-        <figure className="bd-hero-media">
-          <img
-            src="/images/building-dreams-golden-city.webp"
-            alt="Building Dreams — a golden futuristic city. Reprogramming the new world."
-          />
+        <figure className="bd-hero-media" aria-label="Golden City, a futuristic city built from light and possibility">
+          <svg
+            className="bd-golden-city-art"
+            viewBox="0 0 1600 900"
+            role="img"
+            aria-labelledby="golden-city-title golden-city-description"
+            xmlns="http://www.w3.org/2000/svg"
+            focusable="false"
+          >
+            <title id="golden-city-title">Building Dreams Golden City</title>
+            <desc id="golden-city-description">A luminous golden city rises from a deep violet horizon, with orbital paths and a central beacon.</desc>
+            <defs>
+              <linearGradient id="city-void" x1="0" y1="0" x2="1600" y2="900" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#090912" /><stop offset=".52" stopColor="#111022" /><stop offset="1" stopColor="#080810" />
+              </linearGradient>
+              <radialGradient id="city-halo" cx="0" cy="0" r="1" gradientTransform="matrix(0 480 -760 0 800 420)" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#E9B74C" stopOpacity=".42" /><stop offset=".42" stopColor="#8B5CFF" stopOpacity=".2" /><stop offset="1" stopColor="#8B5CFF" stopOpacity="0" />
+              </radialGradient>
+              <linearGradient id="city-gold" x1="800" y1="190" x2="800" y2="790" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#FFF0B0" /><stop offset=".35" stopColor="#E9B74C" /><stop offset="1" stopColor="#8A5A22" />
+              </linearGradient>
+              <linearGradient id="city-glass" x1="0" y1="0" x2="1" y2="1">
+                <stop stopColor="#E9B74C" stopOpacity=".34" /><stop offset="1" stopColor="#8B5CFF" stopOpacity=".1" />
+              </linearGradient>
+              <filter id="city-soft-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="22" /></filter>
+              <filter id="city-beacon-glow" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="9" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <pattern id="city-grid" width="64" height="64" patternUnits="userSpaceOnUse">
+                <path d="M64 0H0V64" fill="none" stroke="#E9B74C" strokeOpacity=".13" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect width="1600" height="900" fill="url(#city-void)" />
+            <rect width="1600" height="900" fill="url(#city-grid)" opacity=".48" />
+            <rect width="1600" height="900" fill="url(#city-halo)" />
+            <circle cx="800" cy="410" r="250" fill="#E9B74C" fillOpacity=".18" filter="url(#city-soft-glow)" />
+            <g fill="none" stroke="#E9B74C" strokeOpacity=".36">
+              <ellipse cx="800" cy="440" rx="680" ry="235" transform="rotate(-12 800 440)" />
+              <ellipse cx="800" cy="440" rx="570" ry="320" transform="rotate(18 800 440)" stroke="#8B5CFF" strokeOpacity=".45" />
+              <path d="M110 690C360 470 1240 470 1490 690" strokeOpacity=".25" />
+            </g>
+            <g fill="#E9B74C">
+              <circle cx="270" cy="360" r="3" /><circle cx="1320" cy="310" r="4" /><circle cx="1150" cy="210" r="2" /><circle cx="460" cy="250" r="2" /><circle cx="1420" cy="550" r="2" /><circle cx="180" cy="555" r="2" />
+            </g>
+            <path d="M0 690L92 690V575H160V650H214V520H290V650H344V590H402V700H0Z" fill="#171326" stroke="#E9B74C" strokeOpacity=".28" />
+            <path d="M1190 700V590H1248V520H1324V642H1384V555H1450V650H1515V590H1600V700Z" fill="#171326" stroke="#E9B74C" strokeOpacity=".28" />
+            <g fill="url(#city-glass)" stroke="#DDAF54" strokeOpacity=".68" strokeWidth="2">
+              <path d="M180 700V520L240 470L300 520V700Z" /><path d="M320 700V570L370 525L420 570V700Z" /><path d="M470 700V430L530 390L590 430V700Z" />
+              <path d="M1030 700V450L1090 405L1150 450V700Z" /><path d="M1190 700V555L1245 510L1300 555V700Z" /><path d="M1350 700V480L1410 435L1470 480V700Z" />
+            </g>
+            <g stroke="#E9B74C" strokeOpacity=".7" strokeWidth="3">
+              <path d="M240 470V410M530 390V325M1090 405V345M1410 435V370" />
+              <path d="M210 555H270M210 600H270M500 480H560M500 535H560M1060 510H1120M1060 565H1120M1380 535H1440M1380 590H1440" />
+            </g>
+            <g fill="#F5D67A">
+              <path d="M226 540h8v18h-8zM250 540h8v18h-8zM226 585h8v18h-8zM250 585h8v18h-8z" />
+              <path d="M516 465h8v22h-8zM540 465h8v22h-8zM516 520h8v22h-8zM540 520h8v22h-8z" />
+              <path d="M1076 495h8v22h-8zM1100 495h8v22h-8zM1076 550h8v22h-8zM1100 550h8v22h-8z" />
+              <path d="M1396 520h8v20h-8zM1420 520h8v20h-8zM1396 575h8v20h-8zM1420 575h8v20h-8z" />
+            </g>
+            <path d="M690 700V385L735 330V265L800 170L865 265V330L910 385V700Z" fill="#171326" stroke="url(#city-gold)" strokeWidth="4" />
+            <path d="M735 385H865M720 450H880M710 525H890M700 610H900" stroke="#E9B74C" strokeOpacity=".7" strokeWidth="3" />
+            <path d="M800 170V90M785 220H815M765 285H835" stroke="#FFF0B0" strokeWidth="4" strokeLinecap="round" filter="url(#city-beacon-glow)" />
+            <circle cx="800" cy="170" r="12" fill="#FFF0B0" filter="url(#city-beacon-glow)" />
+            <path d="M0 700C300 660 520 680 800 700C1080 680 1300 660 1600 700V900H0Z" fill="#090912" />
+            <path d="M0 720C350 680 520 710 800 730C1080 710 1250 680 1600 720" fill="none" stroke="#E9B74C" strokeOpacity=".8" strokeWidth="3" />
+            <path d="M800 730L610 900M800 730L990 900" stroke="#8B5CFF" strokeOpacity=".5" strokeWidth="2" />
+            <g fill="#E9B74C" fontFamily="monospace" fontSize="16" letterSpacing="5" opacity=".75">
+              <text x="74" y="82">BUILDING DREAMS / GOLDEN CITY</text><text x="1240" y="82">FUTURE IN PROGRESS</text>
+            </g>
+          </svg>
+          <figcaption>REPROGRAMMING NEW WORLD.</figcaption>
         </figure>
         <div className="bd-hero-copy">
           <p className="bd-eyebrow">
