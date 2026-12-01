@@ -47,8 +47,13 @@ export function Layout({children}: {children: ReactNode}) {
         <Links />
       </head>
       <body style={{margin: 0}}>
+        <a className="bd-skip-link" href="#main-content">
+          Skip to main content
+        </a>
         <CrisisHelpStrip />
-        {children}
+        <div id="main-content" tabIndex={-1}>
+          {children}
+        </div>
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
       </body>
