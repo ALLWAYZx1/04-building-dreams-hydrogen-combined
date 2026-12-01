@@ -59,14 +59,12 @@ export default function handleRequest(
         ],
         connectSrc: [
           'https://*.shopifysvc.com',
-          'https://www.googletagmanager.com',
           'https://connect.facebook.net',
           'https://a.klaviyo.com',
           'https://static.klaviyo.com',
         ],
         frameSrc: [
           'https://*.shopifysvc.com',
-          'https://www.googletagmanager.com',
         ],
         imgSrc: [
           "'self'",
@@ -76,7 +74,6 @@ export default function handleRequest(
           'https://www.facebook.com',
           'https://www.google-analytics.com',
           'https://www.google.com',
-          'https://www.googletagmanager.com',
           'https://d3k81ch9hvuctc.cloudfront.net',
         ],
       },
