@@ -39,7 +39,6 @@ export default async function handleRequest(
         // Shopify Inbox chat services (see app/components/ShopifyInbox.tsx).
         'https://*.shopifysvc.com',
         // GA4 collection + Google Ads signals fired through GTM.
-        'https://www.googletagmanager.com',
         // Meta Pixel event posts.
         'https://connect.facebook.net',
         // Footer email capture POSTs to the Klaviyo client API
@@ -52,7 +51,6 @@ export default async function handleRequest(
         // Shopify Inbox chat renders its conversation UI in an iframe
         // served from Shopify's chat services.
         'https://*.shopifysvc.com',
-        'https://www.googletagmanager.com',
       ],
       imgSrc: [
         "'self'",
@@ -62,7 +60,6 @@ export default async function handleRequest(
         'https://www.facebook.com',
         'https://www.google-analytics.com',
         'https://www.google.com',
-        'https://www.googletagmanager.com',
         // Klaviyo review media CDN.
         'https://d3k81ch9hvuctc.cloudfront.net',
       ],
