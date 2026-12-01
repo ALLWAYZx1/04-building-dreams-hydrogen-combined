@@ -59,7 +59,6 @@ export default function handleRequest(
         ],
         connectSrc: [
           'https://*.shopifysvc.com',
-          'https://connect.facebook.net',
           'https://a.klaviyo.com',
           'https://static.klaviyo.com',
         ],
@@ -71,9 +70,6 @@ export default function handleRequest(
           'data:',
           'blob:',
           'https://cdn.shopify.com',
-          'https://www.facebook.com',
-          'https://www.google-analytics.com',
-          'https://www.google.com',
           'https://d3k81ch9hvuctc.cloudfront.net',
         ],
       },
