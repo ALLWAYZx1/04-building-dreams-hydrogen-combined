@@ -70,6 +70,30 @@ test('unsupported methods return 405', async () => {
   assert.equal((await fetch(base + '/api/chat')).status, 405);
   assert.equal((await chat({}, 'PUT')).status, 405);
 });
+
+test('Golden City hero renders as inline SVG without the missing WebP request', async () => {
+  const response = await fetch(base + '/');
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.ok(html.includes('class="bd-hero-city"'));
+  assert.ok(html.includes('REPROGRAMMING THE NEW WORLD'));
+  assert.ok(!html.includes('building-dreams-golden-city.webp'));
+});
+
+test('robots.txt and sitemap.xml remain available through the production adapter', async () => {
+  const robots = await fetch(base + '/robots.txt');
+  assert.equal(robots.status, 200);
+  assert.ok((robots.headers.get('content-type') || '').includes('text/plain'));
+  assert.ok((await robots.text()).includes('Sitemap: https://www.buildingdreams.life/sitemap.xml'));
+
+  const sitemap = await fetch(base + '/sitemap.xml');
+  assert.equal(sitemap.status, 200);
+  assert.ok((sitemap.headers.get('content-type') || '').includes('application/xml'));
+  const xml = await sitemap.text();
+  assert.ok(xml.includes('<urlset'));
+  assert.ok(xml.includes('https://www.buildingdreams.life/prezzure-ai'));
+});
+
 test('unknown pages return 404 rather than commerce/provider errors', async () => {
   const res = await fetch(base + '/not-a-page');
   assert.equal(res.status, 404);
