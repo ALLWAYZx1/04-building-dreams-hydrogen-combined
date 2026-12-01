@@ -36,6 +36,8 @@ const BD_FB = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURICompone
 const BD_WA = 'https://wa.me/?text=' + encodeURIComponent(BD_TEXT + ' ' + BD_URL);
 const BD_TG = 'https://t.me/share/url?url=' + encodeURIComponent(BD_URL) + '&text=' + encodeURIComponent(BD_TEXT);
 const BD_SUPPORT = 'mailto:Buildingdreams@weriseabove.life?subject=' + encodeURIComponent('Support Building Dreams');
+const BD_PARTNER = 'mailto:Buildingdreams@weriseabove.life?subject=' + encodeURIComponent('Partnership conversation — Building Dreams');
+const BD_VOLUNTEER = 'mailto:Buildingdreams@weriseabove.life?subject=' + encodeURIComponent('Volunteering — Building Dreams');
 
 function ShareRow({className}: {className?: string}) {
   const copyLink = async () => {
@@ -109,6 +111,45 @@ const journey = [
   ['Choose a next step', 'Turn one idea into a practical, manageable action.'],
   ['Build with support', 'Connect with people and resources that can help keep momentum.'],
   ['Recognize progress', 'Celebrate milestones and adjust the plan as life changes.'],
+];
+
+const centerSpaces = [
+  {
+    number: '01',
+    title: 'A welcoming reception',
+    tag: 'Start at the door',
+    body: 'The first moment sets the tone: a real greeting, clear information, and no judgment about what brought someone through the door.',
+  },
+  {
+    number: '02',
+    title: 'A comfortable waiting area',
+    tag: 'Room to breathe',
+    body: 'Soft seating, snacks, and something warm to drink — a place to sit down, settle, and take the next step at a human pace.',
+  },
+  {
+    number: '03',
+    title: 'Private wellness pods',
+    tag: 'Quiet, on your time',
+    body: 'Private, timed pods for rest and mental reset — quiet space that belongs to one person at a time, with no audience and no rush.',
+  },
+  {
+    number: '04',
+    title: 'Showers & laundry',
+    tag: 'Care for the basics',
+    body: 'Access to showers, laundry, and clean clothing — because dignity starts with the essentials, not with paperwork.',
+  },
+  {
+    number: '05',
+    title: 'Growth workstations',
+    tag: 'Space to build',
+    body: 'Workstations for learning, job searches, creative projects, and the practical steps of building what comes next.',
+  },
+  {
+    number: '06',
+    title: 'Treatment & support spaces',
+    tag: 'Support, in person',
+    body: 'Private rooms designed for one-on-one conversations and support — human help, face to face, at a pace people can handle.',
+  },
 ];
 
 export default function Index() {
@@ -484,6 +525,9 @@ export default function Index() {
             <p>
               The physical center is the intensive, in-person layer: essentials, human support, and structure for people in the hardest season — where care is hands-on and nobody has to face it alone.
             </p>
+            <a className="bd-text-link" href="#reset-center">
+              See the center taking shape <span aria-hidden="true">↓</span>
+            </a>
           </article>
         </div>
       </section>
@@ -635,6 +679,87 @@ export default function Index() {
         </div>
       </section>
 
+      <section className="bd-center" id="reset-center">
+        <div className="bd-center-heading">
+          <div>
+            <div className="bd-section-label">
+              <span>05</span> THE RESET CENTER
+            </div>
+            <h2>
+              A place to reset. A place to rebuild.
+              <br />
+              <em>A place to rise.</em>
+            </h2>
+          </div>
+          <p>
+            Building Dreams is designing a physical center — a calm, respectful space where essential care and room to think live under one roof. It is not open yet: there is no location and there are no hours. What follows is the shape of the space being developed.
+          </p>
+        </div>
+        <div className="bd-space-grid">
+          {centerSpaces.map((space) => (
+            <article className="bd-space-card" key={space.number}>
+              <div className="bd-card-top">
+                <span>{space.number}</span>
+                <span className="bd-card-spark" aria-hidden="true">
+                  ✳
+                </span>
+              </div>
+              <p className="bd-card-tag">{space.tag}</p>
+              <h3>{space.title}</h3>
+              <p className="bd-card-body">{space.body}</p>
+              <span className="bd-card-bottom-line" />
+            </article>
+          ))}
+        </div>
+        <div className="bd-status-note">
+          <span className="bd-status-dot" /> The Reset Center is in design and development — no location is open yet
+        </div>
+      </section>
+
+      <section className="bd-involved" id="get-involved">
+        <div className="bd-section-label">
+          <span>06</span> GET INVOLVED
+        </div>
+        <h2>
+          Be part of <em>the build.</em>
+        </h2>
+        <p className="bd-involved-lede">
+          Building Dreams is at the beginning — a program concept being shaped with the community it is meant to serve. There are no forms and no sign-up sheets. There is a real person at the other end of an email.
+        </p>
+        <div className="bd-involved-grid">
+          <article className="bd-tier-card">
+            <span className="bd-tier-kicker">Community partners</span>
+            <h3>Shape the pilot with us</h3>
+            <p>
+              Local rescue missions, healthcare teams, educators, employers, and community groups will shape what the pilot becomes. Partnerships are conversations at this stage — nothing is established, and nothing will be announced before it is real. If your organization sees a fit, start the conversation.
+            </p>
+            <a className="bd-text-link" href={BD_PARTNER}>
+              Start a conversation <span aria-hidden="true">↗</span>
+            </a>
+          </article>
+          <article className="bd-tier-card">
+            <span className="bd-tier-kicker">Volunteers</span>
+            <h3>Show up for people</h3>
+            <p>
+              The center will be powered by people who greet, listen, stock shelves, and sit with someone on a hard day. Roles will be defined as the pilot takes shape — reaching out now simply puts you in the conversation early.
+            </p>
+            <a className="bd-text-link" href={BD_VOLUNTEER}>
+              Raise your hand <span aria-hidden="true">↗</span>
+            </a>
+          </article>
+          <article className="bd-tier-card">
+            <span className="bd-tier-kicker">Supporters</span>
+            <h3>Back the build</h3>
+            <p>
+              Donations are not set up — Building Dreams has no established legal status or funding channels, and this page will not pretend otherwise. What genuinely helps now is attention: share the idea, make an introduction, or write to us with honest feedback.
+            </p>
+            <a className="bd-text-link" href={BD_SUPPORT}>
+              Support the build <span aria-hidden="true">↗</span>
+            </a>
+          </article>
+        </div>
+      </section>
+
       <footer className="bd-footer">
         <a className="bd-brand bd-brand-footer" href="/" aria-label="Building Dreams home">
           <span className="bd-brand-mark" aria-hidden="true">
@@ -652,6 +777,8 @@ export default function Index() {
         <div className="bd-footer-side">
           <ShareRow className="bd-share-footer" />
           <nav className="bd-footer-links" aria-label="Contact and social">
+            <a href="#reset-center">The Reset Center</a>
+            <a href="#get-involved">Get Involved</a>
             <a href="mailto:Buildingdreams@weriseabove.life">Buildingdreams@weriseabove.life</a>
             <a href="https://x.com/ALLWAYZintheMIX" target="_blank" rel="noreferrer">X — @ALLWAYZintheMIX</a>
             <a href="https://www.instagram.com/allwayzinthemixx" target="_blank" rel="noreferrer">Instagram — @allwayzinthemixx</a>
