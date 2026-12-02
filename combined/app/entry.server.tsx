@@ -6,6 +6,7 @@ import {isbot} from 'isbot';
 import type {RenderToPipeableStreamOptions} from 'react-dom/server';
 import {renderToPipeableStream} from 'react-dom/server';
 import {createContentSecurityPolicy} from '@shopify/hydrogen';
+import {NonceProvider} from '~/lib/csp';
 
 const ABORT_DELAY = 5_000;
 
@@ -19,34 +20,36 @@ export default function handleRequest(
     let shellRendered = false;
     const userAgent = request.headers.get('user-agent');
 
-    const {nonce, header, NonceProvider} = createContentSecurityPolicy({
-      connectSrc: ["'self'"],
-      fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-      imgSrc: ["'self'", 'data:', 'blob:', 'https://cdn.shopify.com'],
-      scriptSrc: ["'self'", 'https://cdn.shopify.com'],
-      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+    const csp = createContentSecurityPolicy({
+      directives: {
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://cdn.shopify.com'],
+        scriptSrc: ["'self'", 'https://cdn.shopify.com'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      },
     });
 
     const readyOption: keyof RenderToPipeableStreamOptions =
       userAgent && isbot(userAgent) ? 'onAllReady' : 'onShellReady';
 
     const {pipe, abort} = renderToPipeableStream(
-      <NonceProvider>
+      <NonceProvider value={csp.nonce}>
         <ServerRouter
           context={reactRouterContext}
           url={request.url}
-          nonce={nonce}
+          nonce={csp.nonce}
         />
       </NonceProvider>,
       {
-        nonce: nonce,
+        nonce: csp.nonce,
         [readyOption]() {
           shellRendered = true;
           const body = new PassThrough();
           const stream = createReadableStreamFromReadable(body);
 
           responseHeaders.set('Content-Type', 'text/html');
-          responseHeaders.set('Content-Security-Policy', header);
+          csp.applyResponseHeaders(responseHeaders);
 
           resolve(
             new Response(stream, {

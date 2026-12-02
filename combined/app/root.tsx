@@ -1,4 +1,4 @@
-import {useNonce} from '@shopify/hydrogen';
+import {useNonce} from '~/lib/csp';
 import {useEffect} from 'react';
 import type {ReactNode} from 'react';
 import type {LinksFunction, MetaFunction} from 'react-router';
