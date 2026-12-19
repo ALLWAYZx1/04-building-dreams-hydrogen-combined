@@ -38,8 +38,8 @@ Railway still contains a legacy Building Dreams service, but its latest deployme
 
 ## Companion configuration
 
-- `OPENAI_API_KEY` is read only on the server.
-- `OPENAI_MODEL` is optional and defaults to `gpt-4.1-mini`.
+- `PERPLEXITY_API_KEY` is read only on the server (Perplexity Agent API, no web-search tools).
+- `PERPLEXITY_MODEL` is optional and defaults to `perplexity/glm-5.3-flash`.
 - Without a provider key or when the provider is unavailable, the endpoint returns an honest unavailable response and human-help options. It does not fabricate a reply.
 - Chat is not a participant-record system. Conversation state is not persisted by Building Dreams.
 - Do not describe PREZZURE as a crisis service or imply that the human contact email is monitored for crisis response.
