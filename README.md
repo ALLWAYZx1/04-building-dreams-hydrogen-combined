@@ -1,45 +1,45 @@
-# Hydrogen template: Skeleton
+# BUILDING DREAMS
 
-Hydrogen is Shopify’s stack for headless commerce. Hydrogen is designed to dovetail with [React Router](https://reactrouter.com/), the modern multi-strategy router for React. This template contains a **minimal setup** of components, queries and tooling to get started with Hydrogen.
+**People deserve more than survival.**
 
-[Check out Hydrogen docs](https://shopify.dev/custom-storefronts/hydrogen)
-[Get familiar with React Router](https://reactrouter.com/start/framework/routing)
+Building Dreams is a dignity-first community program in formation. Its work is organized around five pillars:
 
-## What's included
+**RESTORE · FUEL · BUILD · CONNECT · GROW**
 
-- React Router
-- Hydrogen
-- Oxygen
-- Vite
-- Shopify CLI
-- ESLint
-- Prettier
-- GraphQL generator
-- TypeScript and JavaScript flavors
-- Minimal setup of components and routes
+PREZZURE AI is an optional companion technology **under Building Dreams**. It can help make unfamiliar systems and next steps easier to understand. It is never the parent, never a gate, and never a substitute for essential human support.
 
-## Getting started
+## Start here
 
-**Requirements:**
+- **[BUILDING-DREAMS.md](BUILDING-DREAMS.md)** — canonical repository map, doctrine, application boundaries, and owner-only actions.
+- **[DEPLOY.md](DEPLOY.md)** — verified Render/Railway hosting state and cold-start plan.
+- **[docs/](docs/)** — architecture, foundation, privacy, security, roadmap, and gap register.
+- **[docs/ROOT_SCAFFOLD_ARCHIVE_PLAN.md](docs/ROOT_SCAFFOLD_ARCHIVE_PLAN.md)** — proposal for safely retiring the historical root Hydrogen scaffold.
 
-- Node.js version 22.x or 24.x
+## The application
 
-```bash
-npm create @shopify/hydrogen@latest
-```
+The only live Building Dreams app is in **[`combined/`](combined/)**. It is a Hydrogen / React Router application deployed from that directory to the Render service `building-dreams`.
 
-## Building for production
+Run application commands from `combined/`, not from the repository root:
 
-```bash
-npm run build
-```
-
-## Local development
-
-```bash
+```sh
+cd combined
+npm ci
 npm run dev
+npm run typecheck
+npm run build
+npm test
 ```
 
-## Setup for using Customer Account API (`/account` section)
+The root-level Hydrogen storefront scaffold is historical We Rise Above template stock. It is not the Building Dreams website. Do not build, deploy, copy from, or dispatch its Oxygen workflow for this project.
 
-Follow step 1 and 2 of <https://shopify.dev/docs/custom-storefronts/building-with-the-customer-account-api/hydrogen#step-1-set-up-a-public-domain-for-local-development>
+## Doctrine that does not move
+
+- Essential help never depends on AI, an account, or personal-data disclosure.
+- For a mental-health crisis, surface **988 first** (call or text). For immediate danger or urgent medical emergencies, call **911**.
+- PREZZURE is an optional companion, not crisis care or a professional service.
+- Building Dreams is **not incorporated**, has **no established funding**, and the physical center is **not open**. Do not imply otherwise.
+- Never invent programs, services, open hours, locations, partners, testimonials, donations, or impact numbers.
+
+## Release boundary
+
+Merging to `main` triggers the Render production auto-deploy. ALLWAYZ approves merges, deployments, DNS changes, hosting-plan changes, environment variables, workflow changes, and destructive archive operations. Work is proposed in draft PRs; do not merge or deploy.
