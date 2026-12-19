@@ -58,6 +58,20 @@ export async function action({request}: ActionFunctionArgs) {
     return json({error: "Method not allowed."}, {status: 405, headers: {Allow: "POST"}});
   }
 
+  // Same-origin only (ported from PREZZURE AI chat PR #52, 2026-12-19
+  // ruling: chatbot lives in Building Dreams, store has no chat).
+  // Reject cross-site posts when Origin is present.
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      if (new URL(origin).host !== new URL(request.url).host) {
+        return json({error: "Cross-origin chat is not allowed."}, {status: 403});
+      }
+    } catch {
+      return json({error: "Bad origin."}, {status: 403});
+    }
+  }
+
   let body: ChatRequestBody;
   try {
     body = await request.json();
@@ -109,6 +123,13 @@ export async function action({request}: ActionFunctionArgs) {
       {reply: buildSafeCompletion(safetyDecision)},
       {headers: {"X-Prezzure-Safety": "stop"}},
     );
+  }
+
+  // Kill switch (ported from PR #52): PREZZURE_CHAT_ENABLED=0 pauses model
+  // replies only. Crisis/protected-data gates above already ran, so 988/911
+  // safe completions still return while chat is paused.
+  if (process.env.PREZZURE_CHAT_ENABLED === "0") {
+    return json({error: HUMAN_HELP}, {status: 503});
   }
 
   if (isRateLimited(clientIp(request))) {
