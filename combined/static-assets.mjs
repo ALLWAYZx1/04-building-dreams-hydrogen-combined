@@ -24,6 +24,16 @@ const CONTENT_TYPES = {
   '.xml': 'application/xml; charset=utf-8',
 };
 
+
+// Referenced brand assets whose binaries were never committed (live 404s
+// in Render logs, 2026-12-19). Alias to the existing Building Dreams mark
+// (public/favicon.svg) byte-for-byte until ALLWAYZ supplies the real
+// logo/favicon binaries; no new visual is invented here.
+const ASSET_ALIASES = {
+  '/building-dreams-favicon-512.png': '/favicon.svg',
+  '/building-dreams-logo-header.webp': '/favicon.svg',
+};
+
 export async function serveStaticAsset(request, response, {clientDir = CLIENT_DIRECTORY} = {}) {
   const method = request.method || 'GET';
   if (method !== 'GET' && method !== 'HEAD') return false;
@@ -42,7 +52,8 @@ export async function serveStaticAsset(request, response, {clientDir = CLIENT_DI
   }
 
   const root = path.resolve(clientDir);
-  const filePath = path.resolve(root, `.${pathname}`);
+  const servedPath = ASSET_ALIASES[pathname] || pathname;
+  const filePath = path.resolve(root, `.${servedPath}`);
   if (filePath !== root && !filePath.startsWith(`${root}${path.sep}`)) {
     response.statusCode = 400;
     response.end('Bad Request');
