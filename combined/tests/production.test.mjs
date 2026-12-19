@@ -40,6 +40,21 @@ test('immigration and documentation details are rejected before provider process
   assert.doesNotMatch(JSON.stringify(result), /undocumented/);
   assert.match(result.error, /Buildingdreams@weriseabove.life/);
 });
+test('everyday ice and Visa-card wording is not rejected as protected data', async () => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    for (const content of ['Where can I get ice cream nearby?', 'My Visa card was declined, what are my options?']) {
+      const response = await chat({messages: [{role: 'user', content}]});
+      // No provider key in test: 503 proves the message passed the
+      // protected-data gate instead of being rejected with 400.
+      assert.equal(response.status, 503);
+      assert.notEqual(response.headers.get('x-prezzure-protected-data'), 'rejected');
+    }
+  } finally {
+    if (previousKey !== undefined) process.env.OPENAI_API_KEY = previousKey;
+  }
+});
 test('chat returns an honest unavailable state when the provider key is absent', async () => {
   const previousKey = process.env.OPENAI_API_KEY;
   delete process.env.OPENAI_API_KEY;
