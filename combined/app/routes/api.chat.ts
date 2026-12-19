@@ -145,58 +145,60 @@ export async function action({request}: ActionFunctionArgs) {
   }
 
   try {
-    // Perplexity Agent API, direct cheap model, NO tools: web search is
-    // opt-in via tools, so omitting it means no search/tool fees or
-    // citations for the companion. max_steps 1 + 600 output tokens cap
-    // cost per reply. store:false hides the response from retrieval;
-    // Building Dreams keeps no conversation state either way.
-    const response = await fetch("https://api.perplexity.ai/v1/agent", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + apiKey,
-        "Content-Type": "application/json",
+    // Perplexity Orchestrator API (direct model access, own prompts):
+    // Agent API /v1/agent returned HTTP 403 for this org on
+    // perplexity/glm-5.3-flash (2026-12-19) even though the model is
+    // listed there; org API-access settings can exclude Agent models.
+    // Orchestrator serves open-weight models at every usage tier, and
+    // glm-5.3-flash is Tier 0 there ($0.15/$0.50 per 1M in/out).
+    // No tools/search: companion answers from instructions only, so no
+    // search/tool fees. reasoning_effort "none" is GLM's lowest setting
+    // (0 reasoning tokens on most short prompts). Stateless: full
+    // history replayed per request, nothing stored server-side.
+    const response = await fetch(
+      "https://api.perplexity.ai/orchestrator/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: process.env.PERPLEXITY_MODEL || "perplexity/glm-5.3-flash",
+          messages: [
+            {role: "system", content: COMPANION_INSTRUCTIONS},
+            ...messages,
+          ],
+          max_tokens: 600,
+          reasoning_effort: "none",
+        }),
+        signal: AbortSignal.timeout(15_000),
       },
-      body: JSON.stringify({
-        model: process.env.PERPLEXITY_MODEL || "perplexity/glm-5.3-flash",
-        instructions: COMPANION_INSTRUCTIONS,
-        input: messages.map(({role, content}) => ({
-          type: "message",
-          role,
-          content,
-        })),
-        max_steps: 1,
-        max_output_tokens: 600,
-        store: false,
-      }),
-      signal: AbortSignal.timeout(15_000),
-    });
+    );
 
     if (!response.ok) {
-      console.error(`chat provider error: HTTP ${response.status}`);
+      // Provider error message only (truncated): names tier/access/model
+      // causes in Render logs. Never logs user text or the key.
+      const detail = await response.text().catch(() => "");
+      console.error(
+        `chat provider error: HTTP ${response.status} ${detail.slice(0, 200)}`,
+      );
       return json({error: HUMAN_HELP}, {status: 502});
     }
     const payload: unknown = await response.json();
-    const output = payload && typeof payload === "object"
-      ? (payload as {output?: unknown}).output
+    const choices = payload && typeof payload === "object"
+      ? (payload as {choices?: unknown}).choices
       : undefined;
-    const parts: string[] = [];
-    if (Array.isArray(output)) {
-      for (const item of output) {
-        if (!item || typeof item !== "object") continue;
-        const itemRecord = item as {type?: unknown; content?: unknown};
-        if (itemRecord.type !== "message" || !Array.isArray(itemRecord.content)) continue;
-        for (const part of itemRecord.content) {
-          if (!part || typeof part !== "object") continue;
-          const partRecord = part as {type?: unknown; text?: unknown};
-          if (partRecord.type === "output_text" && typeof partRecord.text === "string") {
-            parts.push(partRecord.text);
-          }
-        }
+    let content = "";
+    if (Array.isArray(choices) && choices[0] && typeof choices[0] === "object") {
+      const message = (choices[0] as {message?: unknown}).message;
+      if (message && typeof message === "object") {
+        const text = (message as {content?: unknown}).content;
+        if (typeof text === "string") content = text;
       }
     }
-    const content = parts.join("\n");
 
-    if (typeof content !== "string" || !content.trim()) {
+    if (!content.trim()) {
       return json({error: HUMAN_HELP}, {status: 502});
     }
     return json({reply: content.trim()});
