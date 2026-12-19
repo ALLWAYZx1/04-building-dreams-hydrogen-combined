@@ -136,28 +136,37 @@ export async function action({request}: ActionFunctionArgs) {
     return json({error: HUMAN_HELP}, {status: 429});
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.PERPLEXITY_API_KEY;
   if (!apiKey) {
     // Name only, never the value: lets Render logs distinguish a missing
     // env var from a provider failure without exposing any secret.
-    console.error("chat unavailable: OPENAI_API_KEY is not set");
+    console.error("chat unavailable: PERPLEXITY_API_KEY is not set");
     return json({error: HUMAN_HELP}, {status: 503});
   }
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    // Perplexity Agent API, direct cheap model, NO tools: web search is
+    // opt-in via tools, so omitting it means no search/tool fees or
+    // citations for the companion. max_steps 1 + 600 output tokens cap
+    // cost per reply. store:false hides the response from retrieval;
+    // Building Dreams keeps no conversation state either way.
+    const response = await fetch("https://api.perplexity.ai/v1/agent", {
       method: "POST",
       headers: {
         Authorization: "Bearer " + apiKey,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-        messages: [
-          {role: "system", content: COMPANION_INSTRUCTIONS},
-          ...messages.map(({role, content}) => ({role, content})),
-        ],
-        max_tokens: 600,
+        model: process.env.PERPLEXITY_MODEL || "perplexity/glm-5.3-flash",
+        instructions: COMPANION_INSTRUCTIONS,
+        input: messages.map(({role, content}) => ({
+          type: "message",
+          role,
+          content,
+        })),
+        max_steps: 1,
+        max_output_tokens: 600,
+        store: false,
       }),
       signal: AbortSignal.timeout(15_000),
     });
@@ -167,16 +176,25 @@ export async function action({request}: ActionFunctionArgs) {
       return json({error: HUMAN_HELP}, {status: 502});
     }
     const payload: unknown = await response.json();
-    const choices = payload && typeof payload === "object"
-      ? (payload as {choices?: unknown}).choices
+    const output = payload && typeof payload === "object"
+      ? (payload as {output?: unknown}).output
       : undefined;
-    const first = Array.isArray(choices) ? choices[0] : undefined;
-    const message = first && typeof first === "object"
-      ? (first as {message?: unknown}).message
-      : undefined;
-    const content = message && typeof message === "object"
-      ? (message as {content?: unknown}).content
-      : undefined;
+    const parts: string[] = [];
+    if (Array.isArray(output)) {
+      for (const item of output) {
+        if (!item || typeof item !== "object") continue;
+        const itemRecord = item as {type?: unknown; content?: unknown};
+        if (itemRecord.type !== "message" || !Array.isArray(itemRecord.content)) continue;
+        for (const part of itemRecord.content) {
+          if (!part || typeof part !== "object") continue;
+          const partRecord = part as {type?: unknown; text?: unknown};
+          if (partRecord.type === "output_text" && typeof partRecord.text === "string") {
+            parts.push(partRecord.text);
+          }
+        }
+      }
+    }
+    const content = parts.join("\n");
 
     if (typeof content !== "string" || !content.trim()) {
       return json({error: HUMAN_HELP}, {status: 502});
