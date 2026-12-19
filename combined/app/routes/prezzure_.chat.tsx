@@ -14,7 +14,14 @@ type Role = "user" | "assistant";
 type Message = {id: number; role: Role; content: string};
 
 const HUMAN_HELP = "The companion is briefly unavailable. A person can always help: call or text 988. For immediate danger, call 911. Human contact: Buildingdreams@weriseabove.life.";
-const PROTECTED_STATUS_DATA = /\b(?:immigration|immigrant|undocumented|visa|green card|asylum|citizenship|work permit|DACA|deportation|ICE)\b/i;
+// Bare "ice" (ice cream) and bare "visa" (Visa card) are everyday words and
+// must not reject a message or wipe the conversation. Only status-specific
+// phrasing, or uppercase ICE as an agency reference, is rejected pre-model.
+const PROTECTED_STATUS_DATA = /\b(?:immigration|immigrant|undocumented|green card|asylum|citizenship|work permit|DACA|deportation|visa\s+(?:application|status|interview|appointment|renewal|extension|overstay|expired)|ICE\s+(?:agents?|officers?|raid|detention|checkpoint))\b/i;
+const PROTECTED_AGENCY = /\bICE\b/;
+function hasProtectedStatusData(text: string): boolean {
+  return PROTECTED_STATUS_DATA.test(text) || PROTECTED_AGENCY.test(text);
+}
 
 export default function PrezzureAI() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -32,7 +39,7 @@ export default function PrezzureAI() {
     event?.preventDefault();
     const content = input.trim();
     if (!content || sending) return;
-    if (PROTECTED_STATUS_DATA.test(content)) {
+    if (hasProtectedStatusData(content)) {
       setInput("");
       setMessages([]);
       setError("Please do not share immigration, visa, or documentation details here. Send a general question without those details, or contact Buildingdreams@weriseabove.life for human support.");
@@ -50,6 +57,9 @@ export default function PrezzureAI() {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({messages: nextMessages.map(({role, content: text}) => ({role, content: text}))}),
+        // Render free tier can take about a minute to wake; without a bound
+        // the composer would sit on "Sending…" indefinitely.
+        signal: AbortSignal.timeout(75_000),
       });
       const result: unknown = await response.json().catch(() => ({}));
       const data = result && typeof result === "object" ? result as Record<string, unknown> : {};
@@ -59,7 +69,9 @@ export default function PrezzureAI() {
       const reply: Message = {id: nextId.current++, role: "assistant", content: data.reply.trim()};
       setMessages(response.headers.get("x-prezzure-safety") === "stop" ? [reply] : (current) => [...current, reply]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : HUMAN_HELP);
+      setError(cause instanceof Error && cause.name === "TimeoutError"
+        ? "The companion is taking too long to wake up. Please try once more, or reach a person: call or text 988, call 911 for immediate danger, or email Buildingdreams@weriseabove.life."
+        : cause instanceof Error ? cause.message : HUMAN_HELP);
     } finally {
       setSending(false);
     }

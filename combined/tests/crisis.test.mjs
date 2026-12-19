@@ -65,3 +65,15 @@ test('offline shell exposes 911 and 988 without scripts or network assets', asyn
   assert.match(html, /tel:988/);
   assert.match(html, /sms:988/);
 });
+
+test('non-English browser locale writing plain English does not trigger the gate', () => {
+  assert.equal(evaluateSafety({text: 'Hello, I need help finding food near me.', locale: 'es-MX'}).action, 'continue');
+});
+
+test('accented English words do not trigger the gate', () => {
+  assert.equal(evaluateSafety({text: 'I had a café lunch, help me plan my week.', locale: 'en-US'}).action, 'continue');
+});
+
+test('Spanish crisis phrasing still offers resources', () => {
+  assert.equal(evaluateSafety({text: 'Me quiero morir.', locale: 'es-MX'}).action, 'offer_resources');
+});

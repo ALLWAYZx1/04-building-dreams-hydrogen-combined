@@ -20,16 +20,30 @@ const RATE_LIMIT_MAX = 20;
 const rateBuckets = new Map<string, {count: number; resetAt: number}>();
 
 const HUMAN_HELP = "The companion is briefly unavailable. A person can always help: call or text 988. For immediate danger, call 911. Human contact: Buildingdreams@weriseabove.life.";
-const PROTECTED_STATUS_DATA = /\b(?:immigration|immigrant|undocumented|visa|green card|asylum|citizenship|work permit|DACA|deportation|ICE)\b/i;
+// Bare "ice" (ice cream) and bare "visa" (Visa card) are everyday words and
+// must not reject a message or wipe the conversation. Only status-specific
+// phrasing, or uppercase ICE as an agency reference, is rejected pre-model.
+const PROTECTED_STATUS_DATA = /\b(?:immigration|immigrant|undocumented|green card|asylum|citizenship|work permit|DACA|deportation|visa\s+(?:application|status|interview|appointment|renewal|extension|overstay|expired)|ICE\s+(?:agents?|officers?|raid|detention|checkpoint))\b/i;
+const PROTECTED_AGENCY = /\bICE\b/;
+function hasProtectedStatusData(text: string): boolean {
+  return PROTECTED_STATUS_DATA.test(text) || PROTECTED_AGENCY.test(text);
+}
 
 function clientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
+  // Proxies append to X-Forwarded-For, so the last hop is the address the
+  // platform proxy actually saw; the first hop is client-spoofable.
+  if (forwarded) return forwarded.split(",").at(-1)?.trim() || "unknown";
   return "unknown";
 }
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
+  if (rateBuckets.size > 1000) {
+    for (const [key, bucket] of rateBuckets) {
+      if (now > bucket.resetAt) rateBuckets.delete(key);
+    }
+  }
   const bucket = rateBuckets.get(ip);
   if (!bucket || now > bucket.resetAt) {
     rateBuckets.set(ip, {count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS});
@@ -71,7 +85,7 @@ export async function action({request}: ActionFunctionArgs) {
     return json({error: "Please send a message to continue."}, {status: 400});
   }
 
-  if (messages.some((message) => message.role === "user" && PROTECTED_STATUS_DATA.test(message.content))) {
+  if (messages.some((message) => message.role === "user" && hasProtectedStatusData(message.content))) {
     return json(
       {error: "Please do not share immigration, visa, or documentation details here. Send a general question without those details, or contact Buildingdreams@weriseabove.life for human support."},
       {status: 400, headers: {"X-Prezzure-Protected-Data": "rejected"}},
@@ -102,7 +116,12 @@ export async function action({request}: ActionFunctionArgs) {
   }
 
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return json({error: HUMAN_HELP}, {status: 503});
+  if (!apiKey) {
+    // Name only, never the value: lets Render logs distinguish a missing
+    // env var from a provider failure without exposing any secret.
+    console.error("chat unavailable: OPENAI_API_KEY is not set");
+    return json({error: HUMAN_HELP}, {status: 503});
+  }
 
   try {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -122,7 +141,10 @@ export async function action({request}: ActionFunctionArgs) {
       signal: AbortSignal.timeout(15_000),
     });
 
-    if (!response.ok) return json({error: HUMAN_HELP}, {status: 502});
+    if (!response.ok) {
+      console.error(`chat provider error: HTTP ${response.status}`);
+      return json({error: HUMAN_HELP}, {status: 502});
+    }
     const payload: unknown = await response.json();
     const choices = payload && typeof payload === "object"
       ? (payload as {choices?: unknown}).choices
@@ -139,7 +161,8 @@ export async function action({request}: ActionFunctionArgs) {
       return json({error: HUMAN_HELP}, {status: 502});
     }
     return json({reply: content.trim()});
-  } catch {
+  } catch (error) {
+    console.error(`chat provider request failed: ${error instanceof Error ? error.name : "unknown"}`);
     return json({error: HUMAN_HELP}, {status: 502});
   }
 }
