@@ -1,48 +1,68 @@
-# Building Dreams + PREZZURE AI
+# Building Dreams
 
-This repository contains the combined Hydrogen application in `combined/`. The repository-root package is a historical scaffold and is not the application build target.
+The production Hydrogen application lives in this directory. The repository-root Hydrogen scaffold is historical and is **not** the Building Dreams application.
 
-## Production runtime
+Start with the repository map: [../BUILDING-DREAMS.md](../BUILDING-DREAMS.md). Deployment and platform receipts live in [../DEPLOY.md](../DEPLOY.md).
 
-- Public site: `https://www.buildingdreams.life`
-- Hosting: Railway
-- Service port: `8080`
-- Start command: `npm start` from `combined/`
-- Runtime entry: `combined/server.mjs`
-- Node runtime: 24.x
+## Production host
 
-Do not switch hosting, change domains, or alter the production service as part of ordinary development. Railway deploys from `main` only after explicit release approval.
+- **Application host:** Render service `building-dreams`
+- **Render origin:** https://building-dreams-tof4.onrender.com
+- **Public canonical host:** https://www.buildingdreams.life
+- **Repository branch:** `main`
+- **Render root directory:** `combined/`
+- **Build:** `npm install && npm run build`
+- **Start:** `npm run start`
+- **Node:** 24.x
+- **Current plan:** Render Free; services on this plan can sleep after 15 minutes idle and take about a minute to wake. See [../DEPLOY.md](../DEPLOY.md).
+
+Railway still contains a legacy Building Dreams service, but its latest deployment failed and it is not a verified rollback target. Do not treat Railway as the active application host. Do not change either host or DNS from this README.
 
 ## Routes
 
-- `/` — Building Dreams public front door and five pillars: RESTORE, FUEL, BUILD, CONNECT, GROW.
-- `/prezzure-ai` — PREZZURE AI companion.
+- `/` — Building Dreams public homepage and five pillars.
+- `/prezzure-ai` — optional PREZZURE AI companion under Building Dreams.
 - `/prezzure` — permanent redirect to `/prezzure-ai`.
 - `/api/chat` — server-side companion endpoint.
+- `/robots.txt` and `/sitemap.xml` — crawler routes.
 
-Retired original routes are not registered in the served route tree.
+## Doctrine
+
+- Pillars: **RESTORE · FUEL · BUILD · CONNECT · GROW**.
+- Essential help never depends on AI, an account, or personal-data disclosure.
+- PREZZURE is a companion under Building Dreams, never the parent or a gate to services.
+- For a mental-health crisis, surface **988 first** (call or text). For immediate danger or urgent medical emergencies, call **911**.
+- The global layout displays 911, 988, Text 988, and the human contact route on every app route.
+- No immigration-status collection. The chat rejects immigration, visa, and documentation details before provider forwarding.
+- Building Dreams is **not incorporated**, has **no established funding**, and the physical center is **not open**. No donations, service availability, partnerships, or outcomes may be invented or implied.
 
 ## Companion configuration
 
-- `OPENAI_API_KEY` is read only from the server environment. SOUNDWAVE provisions it directly in Railway Variables. Never place a credential in source, commits, pull requests, or chat.
+- `OPENAI_API_KEY` is read only on the server.
 - `OPENAI_MODEL` is optional and defaults to `gpt-4.1-mini`.
-- If the key is absent or the provider is unavailable, the endpoint returns an honest error and human-support route. It never fabricates a reply.
-- Conversation state exists only in the active browser session and request handling. Building Dreams does not create participant records from chat.
-- Immigration, visa, and documentation-related messages are blocked in the browser and rejected again by the server before provider forwarding. Rejected content is cleared from the active chat history. The companion must never ask for this information.
+- Without a provider key or when the provider is unavailable, the endpoint returns an honest unavailable response and human-help options. It does not fabricate a reply.
+- Chat is not a participant-record system. Conversation state is not persisted by Building Dreams.
+- Do not describe PREZZURE as a crisis service or imply that the human contact email is monitored for crisis response.
 
-## Protection requirements
+## Local development and checks
 
-The root layout displays 911, Call 988, Text 988, and human contact on every route. PREZZURE is an AI companion, not medical, legal, or crisis care. Essential help never depends on using AI. Never add participant records or sensitive-data collection without a separately approved privacy and governance design.
-
-## Verification
-
-Run all commands from `combined/` with Node 24:
+Use Node 24 from this directory:
 
 ```sh
 npm ci
+npm run dev
 npm run typecheck
 npm run build
 npm test
 ```
 
-A successful build is not render verification. Check all served routes at 390×844 and desktop before a release. Do not merge or deploy until PREZZURE QA and SOUNDWAVE approval.
+The Node server listens on `process.env.PORT` and defaults to `3000` for local use. Render supplies the runtime port.
+
+The GitHub Actions workflow runs install, typecheck, build, and tests against `combined/`. A green build is not proof of production rendering. After an owner-approved release, verify the Render deployment and live routes.
+
+## Change boundaries
+
+- Make Building Dreams application changes inside `combined/`.
+- Repository-level canon and operating instructions live in the root [BUILDING-DREAMS.md](../BUILDING-DREAMS.md), [AGENTS.md](../AGENTS.md), and `docs/`.
+- Never deploy or copy from the historical root storefront scaffold.
+- Merges to `main` auto-deploy to Render and require ALLWAYZ's approval.
