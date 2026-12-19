@@ -10,7 +10,7 @@ export const meta: MetaFunction = () => [
   {
     name: 'description',
     content:
-      'Building Dreams is a developing community program bringing essential support together with guidance, connection, and room to imagine a different future.',
+      "I'm ALLWAYZ. I'm building Building Dreams in public — a reset center for the mind. Not open yet. No fake finish line.",
   },
   {property: 'og:type', content: 'website'},
   {property: 'og:site_name', content: 'Building Dreams'},
@@ -18,7 +18,7 @@ export const meta: MetaFunction = () => [
   {
     property: 'og:description',
     content:
-      'Building Dreams helps people meet essential needs, rediscover what is possible, and take practical steps toward a future they choose.',
+      'Never stop dreaming. When you stop dreaming, you stop living. Care is never something you have to earn.',
   },
   {property: 'og:url', content: 'https://buildingdreams.life/'},
   {name: 'twitter:card', content: 'summary_large_image'},
@@ -26,7 +26,7 @@ export const meta: MetaFunction = () => [
   {
     name: 'twitter:description',
     content:
-      'Building Dreams helps people meet essential needs, rediscover what is possible, and take practical steps toward a future they choose.',
+      'Never stop dreaming. When you stop dreaming, you stop living. Care is never something you have to earn.',
   },
 ];
 const BD_URL = 'https://buildingdreams.life/';
@@ -89,13 +89,13 @@ const pillars = [
     number: '03',
     title: 'Build',
     tag: 'Turn possibility into a plan',
-    body: 'Participants can explore goals, life skills, financial basics, employment preparation, mentorship, and practical next steps.',
+    body: 'Skills. Music. Work. Your hands making something real again. Create from the heart.',
   },
   {
     number: '04',
     title: 'Connect',
     tag: 'Make the circle wider',
-    body: 'Local rescue missions, healthcare teams, educators, employers, community groups, and businesses can help open real doors.',
+    body: 'Real people. Real community. Nobody resets alone.',
   },
   {
     number: '05',
@@ -170,8 +170,8 @@ export default function Index() {
         </a>
         <nav className="bd-nav" aria-label="Main navigation">
           <a href="#why">Why we exist</a>
-          <a href="#program">The program</a>
-          <a href="#pilot">The pilot</a>
+          <a href="#program">The pillars</a>
+          <a href="#pilot">The build</a>
           <a className="bd-nav-cta" href="/prezzure-ai">
             Meet PREZZURE <span aria-hidden="true">↗</span>
           </a>
@@ -200,27 +200,27 @@ export default function Index() {
         </figure>
         <div className="bd-hero-copy">
           <p className="bd-eyebrow">
-            <span className="bd-eyebrow-line" /> A community program built on possibility
+            <span className="bd-eyebrow-line" /> I'M ALLWAYZ · BUILDING IN PUBLIC
           </p>
           <h1 id="bd-hero-title">
-            People deserve more than <em>survival.</em>
+            NEVER STOP <em>DREAMING.</em>
           </h1>
           <p className="bd-hero-lede">
-            Building Dreams helps people meet essential needs, rediscover what is possible, and take practical steps toward a future they choose.
+            When you stop dreaming, you stop living. I&apos;m ALLWAYZ — building a reset center for the mind. Shower. Meal. Breathe. Then build. Care is never something you have to earn.
           </p>
           <div className="bd-hero-actions">
-            <a className="bd-button bd-button-dark" href="#program">
-              Explore the program <span aria-hidden="true">↓</span>
+            <a className="bd-button bd-button-dark" href="/prezzure-ai">
+              I need a next step <span aria-hidden="true">↗</span>
             </a>
-            <a className="bd-button bd-button-support" href={BD_SUPPORT}>
-              Support the build
+            <a className="bd-button bd-button-support" href="#reset-center">
+              See the center we&apos;re building
             </a>
             <a className="bd-text-link" href="/prezzure-ai">
-              See the PREZZURE companion <span aria-hidden="true">↗</span>
+              Meet PREZZURE, my companion tech <span aria-hidden="true">↗</span>
             </a>
           </div>
           <ShareRow />
-          <p className="bd-hero-note">A meal matters today. So does having something to look forward to tomorrow.</p>
+          <p className="bd-hero-note">Truth: not open yet, no location, no hours, no funding yet. PREZZURE companion is live to try. Urgent help: call 911. Crisis: call or text 988.</p>
         </div>
 
         <div
@@ -268,30 +268,30 @@ export default function Index() {
       <section className="bd-tiers" aria-labelledby="bd-tiers-title">
         <div className="bd-section-label">TWO DOORS · ONE MISSION</div>
         <h2 id="bd-tiers-title">
-          Open to anyone. <em>Here for the hardest moments.</em>
+          Pick a door. <em>No wrong one.</em>
         </h2>
         <p className="bd-tiers-lede">
-          Anything can be overwhelming if you don&apos;t know it. Building Dreams turns unknown systems into known steps — at two depths, for two kinds of need.
+          Care is never something you have to earn. Start where you are.
         </p>
         <div className="bd-tier-grid">
           <article className="bd-tier-card">
-            <span className="bd-tier-kicker">First door — open to anyone</span>
-            <h3>The front door is for everybody</h3>
+            <span className="bd-tier-kicker">Door one — right now</span>
+            <h3>I need a next step</h3>
             <p>
-              The digital companion and practical guidance are open to anyone, from home, on your own device. No sign-in, no gate, nothing to prove. You do not have to hit bottom to deserve a clearer next step.
+              PREZZURE helps break the overwhelming thing into one clear step. No sign-in. Nothing to prove. She is companion tech under Building Dreams — not medical, legal, or crisis care.
             </p>
             <a className="bd-text-link" href="/prezzure-ai">
-              Meet the companion <span aria-hidden="true">↗</span>
+              Talk to PREZZURE <span aria-hidden="true">↗</span>
             </a>
           </article>
           <article className="bd-tier-card">
-            <span className="bd-tier-kicker">Second door — the center</span>
-            <h3>For the ones who hit the bottom</h3>
+            <span className="bd-tier-kicker">Door two — the vision</span>
+            <h3>See the center we&apos;re building</h3>
             <p>
-              The physical center is the intensive, in-person layer: essentials, human support, and structure for people in the hardest season — where care is hands-on and nobody has to face it alone.
+              Golden City, still under construction. Showers, meals, quiet, then build. Not open yet — I'm showing the build, not faking the finish.
             </p>
             <a className="bd-text-link" href="#reset-center">
-              See the center taking shape <span aria-hidden="true">↓</span>
+              See the build <span aria-hidden="true">↓</span>
             </a>
           </article>
         </div>
@@ -329,7 +329,7 @@ export default function Index() {
             </h2>
           </div>
           <p>
-            The program brings practical support and future-focused guidance together. People can move at their own pace and choose the steps that make sense for them.
+            Restore. Fuel. Build. Connect. Grow. Your pace, your steps.
           </p>
         </div>
         <div className="bd-pillar-grid">
