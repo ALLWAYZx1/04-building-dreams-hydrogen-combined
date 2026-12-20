@@ -3,6 +3,7 @@ import buildingDreamsStyles from '../styles/building-dreams.css?url';
 
 export const links: LinksFunction = () => [
   {rel: 'stylesheet', href: buildingDreamsStyles},
+  {rel: 'canonical', href: 'https://buildingdreams.life/'},
 ];
 
 export const meta: MetaFunction = () => [
@@ -27,6 +28,17 @@ export const meta: MetaFunction = () => [
     name: 'twitter:description',
     content:
       'Never stop dreaming. When you stop dreaming, you stop living. Care is never something you have to earn.',
+  },
+  {
+    'script:ld+json': {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'Building Dreams',
+      url: 'https://buildingdreams.life/',
+      email: 'Buildingdreams@weriseabove.life',
+      description:
+        "I'm ALLWAYZ. I'm building Building Dreams in public — a reset center for the mind. Not open yet. No fake finish line.",
+    },
   },
 ];
 const BD_URL = 'https://buildingdreams.life/';
@@ -189,6 +201,8 @@ export default function Index() {
             src="/building-dreams-golden-city-3.0.webp"
             alt=""
             aria-hidden="true"
+            fetchPriority="high"
+            decoding="async"
           />
           <img
             className="bd-hero-emblem"
