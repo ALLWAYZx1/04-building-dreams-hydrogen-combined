@@ -9,7 +9,7 @@ import crisisHelpStyles from './styles/crisis-help.css?url';
 export const links: LinksFunction = () => [
   {rel: 'stylesheet', href: buildingDreamsStyles},
   {rel: 'stylesheet', href: crisisHelpStyles},
-  {rel: 'icon', type: 'image/svg+xml', href: '/building-dreams-favicon-512.png'},
+  {rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg'},
 ];
 
 export const meta: MetaFunction = () => [

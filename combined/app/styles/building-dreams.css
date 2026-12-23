@@ -310,3 +310,8 @@ button, input { font: inherit; }
   .bd-space-card { grid-column:1; min-height:auto; padding:22px; }
   .bd-involved { padding:66px 18px 60px; }
 }
+
+/* Hero figure proportions while the golden-city art binary is missing
+   from combined/public/ (see _index.tsx). 2352x1008 is the real art's
+   aspect; remove/keep harmlessly once the <img> tags are restored. */
+.bd-hero-media { aspect-ratio: 2352 / 1008; }

@@ -88,7 +88,7 @@ export default function PrezzureAI() {
     <main className="prezzure-app prezzure-chat-app">
       <header className="topbar">
         <a className="wordmark" href="/" aria-label="Building Dreams home">
-          <img className="mark-badge" src="/building-dreams-logo-header.webp" alt="" aria-hidden="true" />
+          <img className="mark-badge" src="/favicon.svg" alt="" aria-hidden="true" />
           <span>PREZZURE AI</span>
         </a>
         <a className="top-caption" href="/">BUILDING DREAMS ↗</a>
