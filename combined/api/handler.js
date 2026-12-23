@@ -1,5 +1,41 @@
 import {createRequestHandler} from 'react-router';
-import * as build from '../dist/server/index.js';
+import {existsSync, readdirSync} from 'node:fs';
+import {dirname, join} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+
+// The Vercel preset (react-router.config.ts) emits the SSR bundle under
+// dist/server/<bundle-id>/index.js instead of dist/server/index.js.
+// Resolve either layout, relative to this file, so the handler keeps
+// working for both preset and non-preset builds. Never hardcode the
+// bundle directory name; it is derived from the runtime config.
+const serverDir = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'dist',
+  'server',
+);
+
+async function resolveServerBuild() {
+  const flatBuild = join(serverDir, 'index.js');
+  if (existsSync(flatBuild)) {
+    return import(pathToFileURL(flatBuild).href);
+  }
+  if (existsSync(serverDir)) {
+    for (const entry of readdirSync(serverDir, {withFileTypes: true})) {
+      if (!entry.isDirectory()) continue;
+      const bundleBuild = join(serverDir, entry.name, 'index.js');
+      if (existsSync(bundleBuild)) {
+        return import(pathToFileURL(bundleBuild).href);
+      }
+    }
+  }
+  throw new Error(
+    `No React Router server build found under ${serverDir} ` +
+      '(looked for index.js and */index.js). Run the build first.',
+  );
+}
+
+const build = await resolveServerBuild();
 const handle = createRequestHandler(build, 'production');
 export const config = {api: {bodyParser: false}};
 export default async function handler(req, res) {
