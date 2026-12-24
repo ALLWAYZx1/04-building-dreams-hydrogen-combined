@@ -6,17 +6,14 @@ Start with the repository map: [../BUILDING-DREAMS.md](../BUILDING-DREAMS.md). D
 
 ## Production host
 
-- **Application host:** Render service `building-dreams`
-- **Render origin:** https://building-dreams-tof4.onrender.com
-- **Public canonical host:** https://www.buildingdreams.life
+- **Production host:** Vercel project `building-dreams-combined`
+- **Public domains:** https://buildingdreams.life and https://www.buildingdreams.life
 - **Repository branch:** `main`
-- **Render root directory:** `combined/`
-- **Build:** `npm install && npm run build`
-- **Start:** `npm run start`
-- **Node:** 24.x
-- **Current plan:** Render Free; services on this plan can sleep after 15 minutes idle and take about a minute to wake. See [../DEPLOY.md](../DEPLOY.md).
+- **Latest production deployment:** READY on commit `db3ce0191a2d21ff0d2ac37f75322927cb119017`
+- **Current main:** `ffe0e97e6ed2b380dcd3df8e13724205995f9780` (two commits ahead of production).
+- **Render mirror:** https://building-dreams-tof4.onrender.com returns HTTP 404; not a verified production or rollback route.
 
-Railway still contains a legacy Building Dreams service, but its latest deployment failed and it is not a verified rollback target. Do not treat Railway as the active application host. Do not change either host or DNS from this README.
+Railway still contains legacy offline services, not a verified rollback. See [../DEPLOY.md](../DEPLOY.md). Do not change hosting or DNS from this README.
 
 ## Routes
 
@@ -40,7 +37,7 @@ Railway still contains a legacy Building Dreams service, but its latest deployme
 
 - `PERPLEXITY_API_KEY` is read only on the server (Perplexity Agent API, no web-search tools).
 - `PERPLEXITY_MODEL` is optional and defaults to `perplexity/glm-5.3-flash`.
-- Without a provider key or when the provider is unavailable, the endpoint returns an honest unavailable response and human-help options. It does not fabricate a reply.
+- The Vercel production project currently has no environment variables. Without `PERPLEXITY_API_KEY`, the endpoint returns HTTP 503 with human-help options. The owner must provision the key directly in Vercel if chat is intended to be live.
 - Chat is not a participant-record system. Conversation state is not persisted by Building Dreams.
 - Do not describe PREZZURE as a crisis service or imply that the human contact email is monitored for crisis response.
 
@@ -56,9 +53,9 @@ npm run build
 npm test
 ```
 
-The Node server listens on `process.env.PORT` and defaults to `3000` for local use. Render supplies the runtime port.
+The local Node server listens on `process.env.PORT` and defaults to `3000`. The current public production host is Vercel; the old Render origin returns HTTP 404.
 
-The GitHub Actions workflow runs install, typecheck, build, and tests against `combined/`. A green build is not proof of production rendering. After an owner-approved release, verify the Render deployment and live routes.
+The GitHub Actions workflow runs install, typecheck, build, and tests against `combined/`. A green build is not proof of production rendering. Verify the Vercel production deployment and live routes after an owner-approved release.
 
 ## Change boundaries
 
