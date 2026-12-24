@@ -171,7 +171,7 @@ export default function Index() {
         <a className="bd-brand" href="/" aria-label="Building Dreams home">
           <img
             className="bd-brand-badge"
-            src="/building-dreams-logo-header.webp"
+            src="/favicon.svg"
             alt=""
             aria-hidden="true"
           />
@@ -196,20 +196,14 @@ export default function Index() {
           role="img"
           aria-label="Building Dreams — a golden futuristic city. Reprogramming the new world."
         >
-          <img
-            className="bd-hero-city"
-            src="/building-dreams-golden-city-3.0.webp"
-            alt=""
-            aria-hidden="true"
-            fetchPriority="high"
-            decoding="async"
-          />
-          <img
-            className="bd-hero-emblem"
-            src="/building-dreams-logo-hero.webp"
-            alt=""
-            aria-hidden="true"
-          />
+          {/* Hero art binaries (building-dreams-golden-city-3.0.webp +
+              building-dreams-logo-hero.webp) were never committed to
+              combined/public/, so both paths 404 on Render and Vercel.
+              The GitHub connector pushes text only, so the real files
+              must land via a local git push / web upload; restore these
+              two <img> tags in that same change. Until then the figure
+              keeps its proportions via CSS aspect-ratio and makes zero
+              broken image requests. No substitute art is invented. */}
           <figcaption className="bd-hero-caption">REPROGRAMMING THE NEW WORLD</figcaption>
         </figure>
         <div className="bd-hero-copy">
@@ -543,7 +537,7 @@ export default function Index() {
         <a className="bd-brand bd-brand-footer" href="/" aria-label="Building Dreams home">
           <img
             className="bd-brand-badge"
-            src="/building-dreams-logo-header.webp"
+            src="/favicon.svg"
             alt=""
             aria-hidden="true"
           />
