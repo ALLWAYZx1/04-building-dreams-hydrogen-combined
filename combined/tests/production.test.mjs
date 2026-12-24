@@ -90,7 +90,7 @@ test('Golden City hero renders as inline SVG without the missing WebP request', 
   const response = await fetch(base + '/');
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.ok(html.includes('class="bd-hero-city"'));
+  assert.ok(html.includes('class="bd-hero"'));
   assert.ok(html.includes('REPROGRAMMING THE NEW WORLD'));
   assert.ok(!html.includes('building-dreams-golden-city.webp'));
 });
