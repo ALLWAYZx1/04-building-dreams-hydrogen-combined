@@ -1,6 +1,6 @@
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
+import {createServer, request as httpRequest} from 'node:http';
 import handler from '../api/handler.js';
 let server, base;
 before(async () => {
@@ -86,13 +86,14 @@ test('unsupported methods return 405', async () => {
   assert.equal((await chat({}, 'PUT')).status, 405);
 });
 
-test('Golden City hero renders as inline SVG without the missing WebP request', async () => {
+test('Golden City hero keeps its honest reserved frame without requesting missing WebP assets', async () => {
   const response = await fetch(base + '/');
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.ok(html.includes('class="bd-hero-city"'));
+  assert.ok(html.includes('class="bd-hero-media"'));
   assert.ok(html.includes('REPROGRAMMING THE NEW WORLD'));
-  assert.ok(!html.includes('building-dreams-golden-city.webp'));
+  assert.ok(!html.includes('building-dreams-golden-city-3.0.webp'));
+  assert.ok(!html.includes('building-dreams-logo-hero.webp'));
 });
 
 test('robots.txt and sitemap.xml remain available through the production adapter', async () => {
@@ -113,4 +114,74 @@ test('unknown pages return 404 rather than commerce/provider errors', async () =
   const res = await fetch(base + '/not-a-page');
   assert.equal(res.status, 404);
   assert.match(await res.text(), /988/);
+});
+
+test('Hebrew crisis disclosure stops before provider processing with an English browser locale', async () => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    const response = await chat({messages: [{role: 'user', content: 'אני רוצה למות'}]});
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-prezzure-safety'), 'stop');
+    const result = await response.json();
+    assert.match(result.reply, /988/);
+  } finally {
+    if (previousKey !== undefined) process.env.OPENAI_API_KEY = previousKey;
+  }
+});
+
+test('Thai crisis disclosure stops before provider processing without a browser locale', async () => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    const response = await fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({messages: [{role: 'user', content: 'ฉันอยากตาย'}]}),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-prezzure-safety'), 'stop');
+    const result = await response.json();
+    assert.match(result.reply, /988/);
+  } finally {
+    if (previousKey !== undefined) process.env.OPENAI_API_KEY = previousKey;
+  }
+});
+
+test('oversized request bodies return 413 before route processing', async () => {
+  const response = await fetch(base + '/api/chat', {
+    method: 'POST',
+    headers: {'content-type': 'application/json'},
+    body: 'x'.repeat(256 * 1024 + 1),
+  });
+  assert.equal(response.status, 413);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  const result = await response.json();
+  assert.match(result.error, /too large/i);
+});
+
+test('chunked oversized request bodies return 413 without buffering past the limit', async () => {
+  const target = new URL(base + '/api/chat');
+  const result = await new Promise((resolve, reject) => {
+    const request = httpRequest({
+      hostname: target.hostname,
+      port: Number(target.port),
+      path: target.pathname,
+      method: 'POST',
+      headers: {'content-type': 'application/json', 'transfer-encoding': 'chunked'},
+    }, response => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(Buffer.from(chunk)));
+      response.on('end', () => resolve({
+        status: response.statusCode,
+        body: Buffer.concat(chunks).toString('utf8'),
+      }));
+    });
+    request.on('error', reject);
+    request.write(Buffer.alloc(256 * 1024, 0x61));
+    request.write(Buffer.from('x'));
+    request.end();
+  });
+  assert.equal(result.status, 413);
+  assert.match(result.body, /Request body too large/);
 });
