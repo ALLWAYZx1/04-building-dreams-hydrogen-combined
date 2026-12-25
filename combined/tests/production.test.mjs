@@ -91,6 +91,7 @@ test('Golden City hero keeps its honest reserved frame without requesting missin
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.ok(html.includes('class="bd-hero-media"'));
+  assert.ok(html.includes('class="bd-hero"'));
   assert.ok(html.includes('REPROGRAMMING THE NEW WORLD'));
   assert.ok(!html.includes('building-dreams-golden-city-3.0.webp'));
   assert.ok(!html.includes('building-dreams-logo-hero.webp'));
