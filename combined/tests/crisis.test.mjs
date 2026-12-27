@@ -77,3 +77,17 @@ test('accented English words do not trigger the gate', () => {
 test('Spanish crisis phrasing still offers resources', () => {
   assert.equal(evaluateSafety({text: 'Me quiero morir.', locale: 'es-MX'}).action, 'offer_resources');
 });
+
+test('Hebrew crisis language offers static resources even with an English browser locale', () => {
+  assert.equal(
+    evaluateSafety({text: 'אני רוצה למות', locale: 'en-US'}).action,
+    'offer_resources',
+  );
+});
+
+test('Thai crisis language offers static resources when the browser locale is absent', () => {
+  assert.equal(
+    evaluateSafety({text: 'ฉันอยากตาย'}).action,
+    'offer_resources',
+  );
+});

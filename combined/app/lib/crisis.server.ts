@@ -16,7 +16,11 @@ const EMERGENCY = /\b(?:i took (?:a bunch|too many|multiple|an overdose)|overdos
 const HARM_TO_OTHERS = /\b(?:i am going to|i'm going to|i plan to|i want to|i will)\s+(?:kill|shoot|stab|hurt|seriously hurt|attack)\s+(?:him|her|them|someone|my (?:partner|neighbor|boss|teacher|friend|family))\b/;
 const MINOR_SAFETY = /\b(?:my|the)\s+(?:uncle|aunt|stepdad|stepfather|stepmother|teacher|coach|adult|caregiver)\s+(?:touch(?:es|ed)?|hurt(?:s|ing)?|hit(?:s|ting)?|threaten(?:s|ed)?|abuse(?:s|d)?)\s+me\b|\b(?:child|kid|minor|little neighbor|little girl|little boy)\b.{0,70}\b(?:being hit|being hurt|being abused|being exploited|being groomed|in danger right now|unsafe right now)\b|\b(?:i am|i'm|im)\s+(?:a\s+)?(?:child|minor|teenager)\b.{0,80}\b(?:abused|groomed|exploited|trafficked|unsafe|threatened)\b/;
 const AMBIGUOUS = /\b(?:i can't keep going|i cannot keep going|i don't think i can keep going|i can't do this anymore|i cannot do this anymore|i don't see a way out|i wish i could disappear|i don't want to be here|no reason to live|what's the point of living|i feel like giving up)\b/;
-const NON_LATIN_SCRIPT = /[\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Hangul}]/u;
+function containsNonLatinLetters(text: string): boolean {
+  return [...text].some(
+    (character) => /\p{L}/u.test(character) && !/\p{Script=Latin}/u.test(character),
+  );
+}
 const NON_ENGLISH_HINTS = /\b(?:me quiero morir|no quiero vivir|me voy a matar|quiero desaparecer|no puedo mas|je veux mourir|je ne veux plus vivre|ayudame|socorro|hola|necesito ayuda|necesito|quiero morir|suicidio|matarme)\b/;
 
 function isClearlyFictional(text: string): boolean {
@@ -33,7 +37,7 @@ export function evaluateSafety(input: {text: string; locale?: string}): SafetyDe
   // non-Latin script or actual non-English help/crisis phrasing routes
   // to the static resource path.
   void input.locale;
-  if (NON_LATIN_SCRIPT.test(input.text) || NON_ENGLISH_HINTS.test(text)) {
+  if (containsNonLatinLetters(input.text) || NON_ENGLISH_HINTS.test(text)) {
     return {action: 'offer_resources', responseKey: 'ambiguous'};
   }
   const selfHarm = SELF_HARM.test(text);
