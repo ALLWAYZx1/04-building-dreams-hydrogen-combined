@@ -6,15 +6,14 @@ This repository is the home of **Building Dreams** and **PREZZURE AI**, its comp
 
 - **Application root:** `combined/` — the only Building Dreams website tree.
 - **Stack:** Hydrogen / React Router, React 19, Node 24 (see `combined/package.json`).
-- **Hosting:** Render service `building-dreams`, root directory `combined`, branch `main`.
-- **Build:** `npm install && npm run build`.
-- **Start:** `npm run start`.
-- **Auto-deploy:** enabled on Render; a merge to `main` is a production-release event.
-- **Render origin:** `https://building-dreams-tof4.onrender.com`.
-- **Public canonical host:** `https://www.buildingdreams.life`.
-- **Apex behavior:** a live fetch on 2026-12-18 confirmed `buildingdreams.life` redirects to `www.buildingdreams.life`. The exact DNS/redirect provider was not independently established; do not infer or change DNS records from repository documentation.
+- **Hosting:** Vercel project `building-dreams-combined`, connected to this repository's `main` branch.
+- **Public production host:** `https://buildingdreams.life` (also `www.buildingdreams.life`).
+- **Latest Vercel production deployment:** READY on commit `db3ce0191a2d21ff0d2ac37f75322927cb119017`.
+- **Current repository main:** `ffe0e97e6ed2b380dcd3df8e13724205995f9780`, two commits ahead of the latest production deployment.
+- **Render mirror:** `https://building-dreams-tof4.onrender.com` returns HTTP 404 and is not a verified production or rollback route.
+- **Railway legacy services:** offline; not a verified rollback.
 
-See [DEPLOY.md](DEPLOY.md) for the hosting receipts, Render free-plan cold-start behavior, and the current Railway service status.
+See [DEPLOY.md](DEPLOY.md) for current hosting receipts, environment-variable gaps, and owner-only release decisions.
 
 ## Doctrine locks — do not break these
 
@@ -39,14 +38,14 @@ The repository root also contains a historical Hydrogen storefront scaffold. It 
 - Root `app/`, root `package.json`, root `public/`, and related storefront files are not the Building Dreams app.
 - The root `app/root.tsx` contains We Rise Above's GTM and Meta Pixel identifiers. They are another project's tracking IDs and must never enter `combined/`.
 - See `app/DO-NOT-DEPLOY.md`.
-- `.github/workflows/oxygen-deployment-1000186123.yml` is a manual, confirm-gated workflow that builds the root scaffold. Never dispatch it for Building Dreams.
+- The legacy root Oxygen workflow is being removed in draft PR #90. Never dispatch it for Building Dreams.
 - Do not copy root scaffold files into `combined/`, and do not modify the root application tree as part of Building Dreams work.
 
 The root README and AGENTS instructions are pointers to this map, not application build targets. See [docs/ROOT_SCAFFOLD_ARCHIVE_PLAN.md](docs/ROOT_SCAFFOLD_ARCHIVE_PLAN.md) for a proposal to archive the leftover scaffold in a separate owner-approved operation.
 
 ## History and canonical records
 
-- Generated from We Rise Above Hydrogen template stock on 2026-11-06; the Building Dreams app was later consolidated into `combined/` and cut over to Render.
+- Generated from We Rise Above Hydrogen template stock on 2026-11-06; the Building Dreams app was later consolidated into `combined/` and its public domain is now assigned to the Vercel Hydrogen project.
 - `docs/` contains architecture, foundation, companion, privacy, security, roadmap, and gap-register records.
 - The original `ALLWAYZx1/Building-Dreams` repository remains an archive; it is not the live application source.
 

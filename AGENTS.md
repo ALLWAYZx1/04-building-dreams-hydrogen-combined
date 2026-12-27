@@ -10,7 +10,7 @@ Before changing anything, read **[BUILDING-DREAMS.md](BUILDING-DREAMS.md)**. It 
 - Never build or deploy the root-level Hydrogen storefront scaffold.
 - Never copy code, tags, analytics, assets, configuration, or credentials from the root scaffold into `combined/`.
 - The root scaffold contains We Rise Above tracking identifiers, including GTM `GTM-TW29LW4X` and Meta Pixel `2793791147688986`. These belong to another project.
-- Never dispatch `.github/workflows/oxygen-deployment-1000186123.yml` for Building Dreams. It targets the root scaffold.
+- The legacy root Oxygen workflow is being removed in draft PR #90. Never dispatch it for Building Dreams.
 
 ## Doctrine and people protection
 
@@ -26,10 +26,12 @@ Before changing anything, read **[BUILDING-DREAMS.md](BUILDING-DREAMS.md)**. It 
 
 ## Hosting and release
 
-- The active app host is Render service `building-dreams`; its root directory is `combined/`.
-- Railway's remaining Building Dreams service has a failed deployment and is not a verified rollback. Do not describe it as production or change it without owner approval.
-- Render Free can spin down after 15 minutes idle and may take about one minute to wake. Do not add synthetic keep-alive traffic or change plans without explicit approval.
-- Render auto-deploys from `main`. Every merge is a production-release event.
+- The public production domain `buildingdreams.life` is assigned to Vercel project `building-dreams-combined`, connected to this repository.
+- The latest Vercel production deployment is READY on `db3ce0191a2d21ff0d2ac37f75322927cb119017`; current main `ffe0e97e6ed2b380dcd3df8e13724205995f9780` is two commits ahead.
+- The Render service origin returns HTTP 404 and is not a verified production or rollback route.
+- Railway's remaining Building Dreams service is offline, has no variables or volumes, and is not a verified rollback.
+- Vercel production environment currently has no variables. `combined/app/routes/api.chat.ts` requires server-only `PERPLEXITY_API_KEY`; without it, chat returns HTTP 503. ALLWAYZ must provision the key directly in Vercel if chat is intended to be live.
+- A merge to `main` may affect the Vercel production project; review and approve every merge.
 - ALLWAYZ owns merge, deploy, DNS, environment-variable, hosting-plan, workflow, and destructive archive decisions. Create draft PRs only; never merge, deploy, publish, or change account settings.
 
 ## Verification
