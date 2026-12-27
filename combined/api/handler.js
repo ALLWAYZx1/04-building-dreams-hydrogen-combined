@@ -38,6 +38,40 @@ async function resolveServerBuild() {
 const build = await resolveServerBuild();
 const handle = createRequestHandler(build, 'production');
 export const config = {api: {bodyParser: false}};
+
+const MAX_REQUEST_BODY_BYTES = 256 * 1024;
+
+function rejectOversizedRequestBody(req, res) {
+  res.statusCode = 413;
+  res.setHeader('cache-control', 'no-store');
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.once('finish', () => {
+    if (!req.complete) req.destroy();
+  });
+  res.end(JSON.stringify({error: 'Request body too large.'}));
+  req.resume();
+}
+
+async function readRequestBody(req, res) {
+  const declaredLength = Number(req.headers['content-length']);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BODY_BYTES) {
+    rejectOversizedRequestBody(req, res);
+    return null;
+  }
+
+  const chunks = [];
+  let totalBytes = 0;
+  for await (const chunk of req.iterator({destroyOnReturn: false})) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buffer.length;
+    if (totalBytes > MAX_REQUEST_BODY_BYTES) {
+      rejectOversizedRequestBody(req, res);
+      return null;
+    }
+    chunks.push(buffer);
+  }
+  return Buffer.concat(chunks, totalBytes);
+}
 export default async function handler(req, res) {
   try {
     const headers = new Headers();
@@ -47,12 +81,12 @@ export default async function handler(req, res) {
     }
     const method = req.method || 'GET';
     const hasBody = method !== 'GET' && method !== 'HEAD';
-    const chunks = [];
-    if (hasBody) for await (const chunk of req) chunks.push(Buffer.from(chunk));
+    const body = hasBody ? await readRequestBody(req, res) : null;
+    if (hasBody && body === null) return;
     const host = headers.get('x-forwarded-host') || headers.get('host') || 'localhost';
     const protocol = headers.get('x-forwarded-proto') || 'http';
     const request = new Request(new URL(req.url || '/', `${protocol}://${host}`), {
-      method, headers, ...(hasBody ? {body: Buffer.concat(chunks)} : {}),
+      method, headers, ...(hasBody ? {body} : {}),
     });
     const response = await handle(request);
     res.statusCode = response.status;
