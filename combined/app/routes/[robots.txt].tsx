@@ -1,20 +1,15 @@
 /**
- * Ported from the root app's `app/routes/[robots.txt].tsx` and adapted for
- * the mission site served from `combined/`:
+ * Robots policy for the mission site served from combined/.
  *
- * - Old-stack conventions (React Router 7.18.5): no `+types` imports and no
- *   generated route types — this tree's routes use plain exports, matching
- *   `routes/api.chat.ts` and `routes/prezzure.tsx`.
- * - The root file's disallow rules target a storefront (/cart, /account,
- *   /collections, /blogs, /policies, /search, /checkout). None of those
- *   paths exist on this site. The only non-page path here is the companion
- *   API, so the rule set disallows /api/ and nothing else.
- * - The Sitemap line always points at the canonical production domain
- *   (https://www.buildingdreams.life/sitemap.xml) and is emitted once,
- *   outside any user-agent group, as the robots.txt spec intends.
+ * The root storefront's disallow rules target commerce paths that do not
+ * exist on this site. The only non-page path here is the companion API,
+ * so the rule set disallows /api/ and nothing else.
+ *
+ * The sitemap reference must use the same apex canonical origin as the
+ * homepage metadata and the sitemap route.
  */
 
-const CANONICAL_ORIGIN = "https://www.buildingdreams.life";
+const CANONICAL_ORIGIN = "https://buildingdreams.life";
 
 export function loader() {
   const body = robotsTxtData();

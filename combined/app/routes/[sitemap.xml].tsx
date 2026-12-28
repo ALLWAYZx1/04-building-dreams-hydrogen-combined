@@ -1,20 +1,14 @@
 /**
- * Ported from the root app's `app/routes/[sitemap.xml].tsx` and adapted for
- * the mission site served from `combined/`.
- *
- * The root implementation builds a sitemap index from the Shopify
- * Storefront API (products, collections, pages via ~/lib/sitemap). None of
- * that exists on this site, and the mission site must not advertise
- * storefront URLs. This tree's public pages are exactly two — the homepage
- * and the PREZZURE AI companion page — so this route serves a static
- * sitemap for those URLs on the canonical production domain.
+ * Static sitemap for the mission site served from combined/.
+ * The homepage canonical uses the apex production host, so sitemap URLs
+ * must use that same origin.
  *
  * Not listed, deliberately:
  * - /prezzure — a 308 redirect to /prezzure-ai, not a page.
  * - /api/chat — an API endpoint, not a page.
  */
 
-const CANONICAL_ORIGIN = "https://www.buildingdreams.life";
+const CANONICAL_ORIGIN = "https://buildingdreams.life";
 
 const PUBLIC_URLS: Array<{path: string; priority: string}> = [
   {path: "/", priority: "1.0"},

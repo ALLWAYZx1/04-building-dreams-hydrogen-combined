@@ -1,100 +1,99 @@
 # Production deployment — Building Dreams
 
-**Last verified:** 2026-12-18  
-**Production application:** Render service `building-dreams`  
-**Only application tree:** `combined/`
+**Audit date:** 2026-12-27 PT  
+**Authorized production deploy door:** Vercel  
+**Application source root:** `combined/`
 
-This document records the observed deployment state. It does not authorize a host migration, DNS change, environment-variable change, paid-plan change, deploy, or rollback.
+This document records the deployment evidence available during the audit. It does not authorize a merge, production deployment, DNS change, environment-variable change, paid-plan change, rollback, or project deletion.
 
-## Active application host
+## Current Vercel project
 
-The connected Render account reports the following configuration for service `building-dreams`:
-
-| Setting | Observed value |
+| Setting | Evidence |
 |---|---|
-| Service ID | `srv-dbv3bklg1s2s73e2dhlg` |
-| Repository | `ALLWAYZx1/04-building-dreams-hydrogen-combined` |
-| Branch | `main` |
-| Root directory | `combined` |
-| Region | Oregon |
-| Plan | Free |
-| Build command | `npm install && npm run build` |
-| Start command | `npm run start` |
-| Auto-deploy | Enabled; configured to deploy after checks pass |
-| Health-check path | Not configured |
-| Service state | Not suspended |
-| Latest observed deployment | Live; built from the December 14, 2026 main-branch commit |
+| Team | PREZZURE |
+| Project | `building-dreams-combined` |
+| Source repository | `ALLWAYZx1/04-building-dreams-hydrogen-combined` (Git link appears in the connected project inventory) |
+| Production deployment branch | Deployment metadata records `main`; saved project setting not independently exposed |
+| Latest recorded production deployment | READY |
+| Deployed commit | `db3ce0191a2d21ff0d2ac37f75322927cb119017` (PR #88) |
+| Deployment created | 2026-12-27 18:48 PT |
+| Deployment URL | `building-dreams-combined-gujikwafc-prezzure.vercel.app` |
+| Custom domains listed | `buildingdreams.life`, `www.buildingdreams.life` |
+| Framework reported by project details | Not selected |
+| Node version reported | 24.x |
 
-The application origin is:
+The Vercel deployment record proves that PR #88's merge commit reached a READY production deployment. It does **not** prove that the later PR #87 merge reached production or that every public route and asset works.
 
-- `https://building-dreams-tof4.onrender.com`
+## Confirmed merge-to-production gap
 
-The public canonical host is:
+- PR #88 merged as `db3ce019` and appears in the READY production deployment.
+- PR #87 was based on that commit and merged afterward as `ffe0e97`.
+- The latest recorded production deployment remains `db3ce019`, not `ffe0e97`.
 
-- `https://www.buildingdreams.life`
+Therefore, PR #87 is merged to main but is not present in the latest recorded production deployment. This is the concrete reason the asset-reference correction can be missing from the live site.
 
-A live fetch on 2026-12-18 returned the Building Dreams homepage from both the Render origin and the `www` host. The apex `https://buildingdreams.life` redirected to `https://www.buildingdreams.life/`.
+## Vercel settings still requiring owner-side verification
 
-**DNS boundary:** the redirect behavior is verified, but the exact DNS/redirect provider for the apex is not established by the repository or the available Render service record. Do not state that Railway owns the redirect, infer DNS records, or change DNS without ALLWAYZ checking the registrar and provider dashboards.
+The connected project-details response did not expose the saved Root Directory, Git production branch setting, or auto-deploy toggle.
 
-## Railway: legacy service, not a verified rollback
+Expected configuration to verify in the existing canonical project:
 
-The Railway account still contains a service named `building-dreams-hydrogen-combined` in project `serene-comfort`, production environment:
+- Root Directory: `combined`
+- Production Branch: `main`
+- Git auto-deploy on production-branch pushes: enabled
+- Build command: `npm run build`
+- Output directory: `dist/client`
 
-- It has only a Railway-generated service domain; no custom domain is attached.
-- Its latest deployment is recorded as **FAILED** on 2026-11-09.
-- The deployment diagnosis records a build-image failure.
-- The service has no configured variables or attached volumes in the inspected environment.
-- Its recent deployment history includes a removed deployment, not a current successful release.
+The Vercel configuration file is `combined/vercel.json`. It defines the build command, client output directory, server handler inclusion, and application rewrite. Do not create another Vercel project to work around these settings.
 
-This is not evidence of a working rollback target. Do not call it the production host or promise rollback capability.
+A Git link is present in the project inventory, but the production-branch and auto-deploy controls must be read directly before they can be called verified. After any owner-approved setting correction, verify the next main commit appears in a READY production deployment.
 
-The same Railway project contains a separate `public-html-page` service. Its inspected configuration serves a generic “It's live” page, has no custom domain, and is not the Building Dreams app or a verified apex redirector.
+## Canonical URL consistency
 
-**Do not delete, redeploy, reconfigure, or otherwise modify either Railway service as part of this documentation work.** Their eventual disposition and any DNS dependency are owner decisions.
+The homepage metadata in `combined/app/routes/_index.tsx` uses the apex host:
 
-## Render free-plan cold-start behavior
+- `https://buildingdreams.life/`
 
-The Render service is configured on the Free compute plan. Render's current documentation states that a free web service:
+The sitemap route previously used the www host. This draft aligns the sitemap with the homepage's existing apex canonical. No DNS or domain assignment is changed here.
 
-- spins down after 15 minutes without inbound HTTP traffic or inbound WebSocket messages;
-- wakes when the next request arrives;
-- takes about one minute to become available again;
-- may show a loading interstitial while starting;
-- has an ephemeral filesystem and may restart.
+## Missing original brand binaries
 
-This is a hosting-plan behavior, not proof that the application is broken. A fast fetch only proves that the service answered at that moment; it does not prove that cold starts never occur.
+The current `combined/public/` directory contains only:
 
-### Cold-start operating plan
+- `favicon.svg`
+- `offline.html`
+- `sw.js`
 
-**Current $0 posture**
+The original hero-city, hero-logo, header-logo, and 512px favicon binaries are not present in that directory. PR #87 removes the broken hero-image references and points the header/favicon at the existing SVG mark. This draft does not fabricate replacement art or claim the original binaries have been restored.
 
-1. Keep the existing Render plan and service configuration unchanged.
-2. Do not add scheduled pings, synthetic traffic, or a keep-alive worker. They consume free instance hours and are not a durable production-availability strategy.
-3. For a scheduled demonstration, an authorized owner may open the canonical site a minute or two beforehand, wait for it to load, then check the homepage, `/prezzure-ai`, and the global 911/988/human-help strip.
-4. If a visitor encounters the Render wake-up screen, allow the service to finish starting. Do not instruct visitors to repeatedly submit chat messages.
-5. Record cold-start observations separately from application errors.
+The aliases in `combined/static-assets.mjs` belong to the legacy Node static-asset path; the Vercel rewrite uses `combined/api/handler.js`. Do not assume the legacy alias code repairs Vercel asset requests.
 
-**Future reliability decision**
+## Legacy hosting references
 
-A paid Render instance does not spin down on idle according to Render's current documentation. Moving to a paid plan is an owner budget decision, not an engineering default. No plan change is included in this PR.
+Render and Railway are historical investigation records, not authorized Building Dreams production deploy doors. The stale Render origin and Render free-plan cold-start guidance are not current production instructions. Do not redeploy, reconnect, delete, or change either legacy service as part of this work.
 
-### Operational gaps
+The root-level Oxygen workflow is a separate, manual, confirm-gated workflow for the historical storefront scaffold. It is not an authorized Building Dreams deploy door and must not be dispatched.
 
-- No Render health-check path is configured.
-- No verified uptime/latency alert is documented.
-- No production cold-start measurement log is maintained.
-- The app's Node server listens on `process.env.PORT` and falls back to port `3000` locally.
+## Environment variable handling
 
-Do not add a health route or change the server as part of this documentation-only correction. Any implementation needs its own scoped change and tests.
+Only variable names may appear in audit records. Never print, copy, or commit values. The production variable-name inventory must be checked in Vercel directly; this document intentionally does not infer missing variables from application source.
 
-## Application and release rules
+## Release and verification rules
 
-- The production application is built from `combined/`, never the repository-root Hydrogen scaffold.
-- Render auto-deploy is enabled for `main`. A merge to `main` is therefore a production-release event.
-- ALLWAYZ approves merges, deployments, DNS changes, environment variables, and plan changes.
-- The root-level Oxygen workflow is a separate, manual, confirm-gated workflow for the historical root scaffold. Never dispatch it for Building Dreams.
-- Never commit secrets. The owner provisions any required production environment values directly in the hosting dashboard.
+1. ALLWAYZ approves merges and production deployments.
+2. A successful CI build or READY Vercel deployment does not prove the public site is correct.
+3. After an owner-approved release, verify the apex homepage, `/prezzure-ai`, `/robots.txt`, `/sitemap.xml`, and the global 911/988/human-help strip.
+4. Compare the production deployment commit with the current `main` head.
+5. Do not claim GREEN until the live URL and expected assets/routes have been checked.
+
+Run application checks from `combined/` with Node 24:
+
+```sh
+npm ci
+npm run typecheck
+npm run build
+npm test
+```
 
 ## Companion and people-protection boundaries
 
@@ -104,16 +103,3 @@ Do not add a health route or change the server as part of this documentation-onl
 - Essential services must never depend on AI, sign-in, personal-data disclosure, or use of this website.
 - The current public contact email is a visible contact route, not proof of a staffed or monitored crisis-response service.
 - Do not imply that Building Dreams is incorporated, funded, operating a physical center, or accepting donations. It is not incorporated, has no established funding, and the center is not open.
-
-## Verification commands
-
-Run from `combined/` with Node 24:
-
-```sh
-npm ci
-npm run typecheck
-npm run build
-npm test
-```
-
-A successful build does not prove that production is serving the new release. After an owner-approved release, verify the Render deployment record and the live public routes separately.
