@@ -14,7 +14,7 @@
  * - /api/chat — an API endpoint, not a page.
  */
 
-const CANONICAL_ORIGIN = "https://www.buildingdreams.life";
+const CANONICAL_ORIGIN = "https://buildingdreams.life";
 
 const PUBLIC_URLS: Array<{path: string; priority: string}> = [
   {path: "/", priority: "1.0"},
