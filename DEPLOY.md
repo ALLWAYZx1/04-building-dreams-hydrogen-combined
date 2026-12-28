@@ -17,17 +17,18 @@ This document records account and repository evidence from the 2026-12-27 audit.
 | Git link | Connected |
 | Production branch | `main` in production deployment metadata |
 | Application source directory | `combined/` |
-| Vercel project Root Directory setting | Not exposed by the inspected project response; owner must verify it is `combined` |
+| Vercel Root Directory | Verified as `combined/` from production build logs: entrypoint `.` ran package `building-dreams-combined@0.1.0` |
 | Build configuration in `combined/vercel.json` | `npm run build`, output `dist/client`, Node handler rewrite |
 | Environment variable names | None returned for this Vercel project |
 | Latest successful production deployment | READY, deployment `dpl_HQqcqGTZyFKKJq3VccTMcXxfx1xz` |
+| Deployment source | `cli` (not a Git-triggered deployment) |
 | Deployment commit | `db3ce0191a2d21ff0d2ac37f75322927cb119017` (merge PR #88) |
 | Deployment created | 2026-12-23 22:41:57 UTC |
 | Deployment URL | `https://building-dreams-combined-a880hmexu-prezzure.vercel.app` |
 
 The repository's current `main` head is `4a711041945b656432868c6b4b7798836b2d7f0e` (merge PR #96, 2026-12-27 10:12:09 UTC). No later Vercel production deployment appeared in the deployment history returned during this audit.
 
-**Automatic deployment status: NOT VERIFIED.** The Git link is present, but the current production branch setting, automatic deployment toggle, webhook delivery, ignored-build-step configuration, and commit-author eligibility were not exposed by the available project response. Do not assume the billing pause is the sole cause. Inspect Vercel Project Settings → Git and the Vercel/GitHub Activity Log before reconnecting or changing anything. A new production deployment and live URL check are required to close this gap.
+**Automatic Git deployment status: NOT VERIFIED.** The Git link is present, but the latest production deployment was created from the CLI rather than by a Git event. The current production branch setting, automatic deployment toggle, webhook delivery, ignored-build-step configuration, and commit-author eligibility were not exposed by the available project response. Do not assume the billing pause is the sole cause. Inspect Vercel Project Settings → Git and the Vercel/GitHub Activity Log before reconnecting or changing anything. A new Git-sourced production deployment and live URL check are required to close this gap.
 
 ## Domains and sitemap
 
