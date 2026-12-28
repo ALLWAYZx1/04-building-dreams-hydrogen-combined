@@ -4,17 +4,19 @@ This repository is the home of **Building Dreams** and **PREZZURE AI**, its comp
 
 ## The live application lives in `combined/`
 
-- **Application root:** `combined/` — the only Building Dreams website tree.
+- **Application source root:** `combined/` — the only Building Dreams website tree.
 - **Stack:** Hydrogen / React Router, React 19, Node 24 (see `combined/package.json`).
-- **Hosting:** Render service `building-dreams`, root directory `combined`, branch `main`.
-- **Build:** `npm install && npm run build`.
-- **Start:** `npm run start`.
-- **Auto-deploy:** enabled on Render; a merge to `main` is a production-release event.
-- **Render origin:** `https://building-dreams-tof4.onrender.com`.
-- **Public canonical host:** `https://www.buildingdreams.life`.
-- **Apex behavior:** a live fetch on 2026-12-18 confirmed `buildingdreams.life` redirects to `www.buildingdreams.life`. The exact DNS/redirect provider was not independently established; do not infer or change DNS records from repository documentation.
+- **Production platform:** Vercel team PREZZURE.
+- **Vercel project:** `building-dreams-combined`.
+- **Source repository:** `ALLWAYZx1/04-building-dreams-hydrogen-combined`.
+- **Deployment evidence:** the latest recorded READY production deployment is commit `db3ce019` (PR #88), created 2026-12-27 18:48 PT.
+- **Newer main commit:** PR #87 merged as `ffe0e97`; it is newer than the recorded production deployment and is not shown as deployed.
+- **Production domains listed on the Vercel project:** `buildingdreams.life` and `www.buildingdreams.life`.
+- **Canonical host in application metadata:** `https://buildingdreams.life/` (apex).
+- **Expected Vercel project root:** `combined/`. The connected Vercel project-details response did not expose the saved Root Directory or production-branch setting, so those settings remain owner-side verification items.
+- **Auto-deploy:** not verified as enabled. The PR #87 merge-to-production gap is evidence that a merge must not be assumed to have shipped.
 
-See [DEPLOY.md](DEPLOY.md) for the hosting receipts, Render free-plan cold-start behavior, and the current Railway service status.
+See [DEPLOY.md](DEPLOY.md) for deployment receipts and the remaining release checks.
 
 ## Doctrine locks — do not break these
 
@@ -34,7 +36,7 @@ Routes under `combined/app/routes/` include the homepage, PREZZURE companion, ch
 
 ## The repository-root tree is NOT the site
 
-The repository root also contains a historical Hydrogen storefront scaffold. It is not built or served by the Render Building Dreams service.
+The repository root also contains a historical Hydrogen storefront scaffold. It is not built or served by the Building Dreams Vercel project.
 
 - Root `app/`, root `package.json`, root `public/`, and related storefront files are not the Building Dreams app.
 - The root `app/root.tsx` contains We Rise Above's GTM and Meta Pixel identifiers. They are another project's tracking IDs and must never enter `combined/`.
@@ -46,10 +48,11 @@ The root README and AGENTS instructions are pointers to this map, not applicatio
 
 ## History and canonical records
 
-- Generated from We Rise Above Hydrogen template stock on 2026-11-06; the Building Dreams app was later consolidated into `combined/` and cut over to Render.
+- Generated from We Rise Above Hydrogen template stock on 2026-11-06; the Building Dreams app was later consolidated into `combined/`.
+- Render and Railway references in older records describe historical hosting investigations, not the current authorized production deploy door.
 - `docs/` contains architecture, foundation, companion, privacy, security, roadmap, and gap-register records.
 - The original `ALLWAYZx1/Building-Dreams` repository remains an archive; it is not the live application source.
 
 ## Owner-only actions
 
-ALLWAYZ retains approval for merges, production deploys, DNS, hosting plan changes, environment variables, workflow changes, and destructive archive operations. Engineering work is proposed in draft PRs only.
+ALLWAYZ retains approval for merges, production deployments, DNS, hosting plan changes, environment variables, workflow changes, and destructive archive operations. Engineering work is proposed in draft PRs only.
