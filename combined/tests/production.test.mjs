@@ -101,14 +101,14 @@ test('robots.txt and sitemap.xml remain available through the production adapter
   const robots = await fetch(base + '/robots.txt');
   assert.equal(robots.status, 200);
   assert.ok((robots.headers.get('content-type') || '').includes('text/plain'));
-  assert.ok((await robots.text()).includes('Sitemap: https://www.buildingdreams.life/sitemap.xml'));
+  assert.ok((await robots.text()).includes('Sitemap: https://buildingdreams.life/sitemap.xml'));
 
   const sitemap = await fetch(base + '/sitemap.xml');
   assert.equal(sitemap.status, 200);
   assert.ok((sitemap.headers.get('content-type') || '').includes('application/xml'));
   const xml = await sitemap.text();
   assert.ok(xml.includes('<urlset'));
-  assert.ok(xml.includes('https://www.buildingdreams.life/prezzure-ai'));
+  assert.ok(xml.includes('https://buildingdreams.life/prezzure-ai'));
 });
 
 test('unknown pages return 404 rather than commerce/provider errors', async () => {
