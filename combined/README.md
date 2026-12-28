@@ -6,17 +6,17 @@ Start with the repository map: [../BUILDING-DREAMS.md](../BUILDING-DREAMS.md). D
 
 ## Production host
 
-- **Application host:** Render service `building-dreams`
-- **Render origin:** https://building-dreams-tof4.onrender.com
-- **Public canonical host:** https://www.buildingdreams.life
-- **Repository branch:** `main`
-- **Render root directory:** `combined/`
-- **Build:** `npm install && npm run build`
-- **Start:** `npm run start`
+- **Application host:** Vercel project `building-dreams-combined`
+- **Production domain:** https://buildingdreams.life
+- **Additional domain listed:** https://www.buildingdreams.life
+- **Repository branch:** `main` (deployment metadata)
+- **Application source root:** `combined/`
+- **Expected Vercel Root Directory:** `combined` (saved project setting still requires owner-side confirmation)
+- **Build:** `npm run build`
+- **Output:** `dist/client`
 - **Node:** 24.x
-- **Current plan:** Render Free; services on this plan can sleep after 15 minutes idle and take about a minute to wake. See [../DEPLOY.md](../DEPLOY.md).
 
-Railway still contains a legacy Building Dreams service, but its latest deployment failed and it is not a verified rollback target. Do not treat Railway as the active application host. Do not change either host or DNS from this README.
+The latest recorded READY production deployment is commit `db3ce019` (PR #88). PR #87 later merged as `ffe0e97` and is not present in that production deployment. Do not treat a merge to main as shipped until the production deployment commit matches main and the live routes are checked.
 
 ## Routes
 
@@ -56,13 +56,14 @@ npm run build
 npm test
 ```
 
-The Node server listens on `process.env.PORT` and defaults to `3000` for local use. Render supplies the runtime port.
+The Node server listens on `process.env.PORT` and defaults to `3000` for local use.
 
-The GitHub Actions workflow runs install, typecheck, build, and tests against `combined/`. A green build is not proof of production rendering. After an owner-approved release, verify the Render deployment and live routes.
+The GitHub Actions workflow runs install, typecheck, build, and tests against `combined/`. A green build is not proof of production rendering. After an owner-approved release, verify the Vercel deployment and live routes.
 
 ## Change boundaries
 
 - Make Building Dreams application changes inside `combined/`.
 - Repository-level canon and operating instructions live in the root [BUILDING-DREAMS.md](../BUILDING-DREAMS.md), [AGENTS.md](../AGENTS.md), and `docs/`.
 - Never deploy or copy from the historical root storefront scaffold.
-- Merges to `main` auto-deploy to Render and require ALLWAYZ's approval.
+- Vercel is the only authorized production deploy door for Building Dreams.
+- ALLWAYZ approves merges, production deployments, DNS, environment variables, workflow changes, and destructive archive operations.
