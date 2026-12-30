@@ -2,6 +2,7 @@ import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer, request as httpRequest} from 'node:http';
 import handler from '../api/handler.js';
+import {readFile} from 'node:fs/promises';
 let server, base;
 before(async () => {
   server = createServer(handler);
@@ -185,4 +186,24 @@ test('chunked oversized request bodies return 413 without buffering past the lim
   });
   assert.equal(result.status, 413);
   assert.match(result.body, /Request body too large/);
+});
+
+test('homepage canonical and icon point at the www primary host and existing svg', async () => {
+  const response = await fetch(base + '/');
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.ok(html.includes('rel="canonical" href="https://www.buildingdreams.life/"'));
+  assert.ok(html.includes('property="og:url" content="https://www.buildingdreams.life/"'));
+  assert.ok(!html.includes('https://buildingdreams.life/'));
+  assert.ok(html.includes('rel="icon" type="image/svg+xml" href="/favicon.svg"'));
+  assert.ok(!html.includes('building-dreams-favicon-512.png'));
+});
+
+test('vercel rewrites the legacy favicon png path to the existing svg before the catch-all', async () => {
+  const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.deepEqual(config.rewrites[0], {
+    source: '/building-dreams-favicon-512.png',
+    destination: '/favicon.svg',
+  });
+  assert.equal(config.rewrites.at(-1).destination, '/api/handler');
 });
