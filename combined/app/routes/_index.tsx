@@ -3,7 +3,7 @@ import buildingDreamsStyles from '../styles/building-dreams.css?url';
 
 export const links: LinksFunction = () => [
   {rel: 'stylesheet', href: buildingDreamsStyles},
-  {rel: 'canonical', href: 'https://buildingdreams.life/'},
+  {rel: 'canonical', href: 'https://www.buildingdreams.life/'},
 ];
 
 export const meta: MetaFunction = () => [
@@ -21,7 +21,7 @@ export const meta: MetaFunction = () => [
     content:
       'Never stop dreaming. When you stop dreaming, you stop living. Care is never something you have to earn.',
   },
-  {property: 'og:url', content: 'https://buildingdreams.life/'},
+  {property: 'og:url', content: 'https://www.buildingdreams.life/'},
   {name: 'twitter:card', content: 'summary_large_image'},
   {name: 'twitter:title', content: 'Building Dreams — People deserve more than survival.'},
   {
@@ -34,14 +34,14 @@ export const meta: MetaFunction = () => [
       '@context': 'https://schema.org',
       '@type': 'Organization',
       name: 'Building Dreams',
-      url: 'https://buildingdreams.life/',
+      url: 'https://www.buildingdreams.life/',
       email: 'Buildingdreams@weriseabove.life',
       description:
         "I'm ALLWAYZ. I'm building Building Dreams in public — a reset center for the mind. Not open yet. No fake finish line.",
     },
   },
 ];
-const BD_URL = 'https://buildingdreams.life/';
+const BD_URL = 'https://www.buildingdreams.life/';
 const BD_TEXT = 'Building Dreams — People deserve more than survival.';
 const BD_X = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(BD_TEXT) + '&url=' + encodeURIComponent(BD_URL);
 const BD_FB = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(BD_URL);

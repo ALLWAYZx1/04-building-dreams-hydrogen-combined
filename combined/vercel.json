@@ -11,6 +11,10 @@
   },
   "rewrites": [
     {
+      "source": "/building-dreams-favicon-512.png",
+      "destination": "/favicon.svg"
+    },
+    {
       "source": "/(.*)",
       "destination": "/api/handler"
     }
